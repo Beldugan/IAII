@@ -233,7 +233,7 @@ Cadru.porneste({
     return l;
   },
   exemplu(D) {
-    Object.entries({ n40: [1338, 829, 100], d40: [16, 4, 100], d20: [26, 13, 100], d80: [16, 4, 100] }).forEach(([k, v]) => Object.assign(D.t.t1[k], { n: String(v[0]), sc: String(v[1]), ac: String(v[2]) }));
+    Object.entries({ n40: [1339, 830, 100], d40: [11, 0, 100], d20: [20, 8, 100], d80: [11, 0, 100] }).forEach(([k, v]) => Object.assign(D.t.t1[k], { n: String(v[0]), sc: String(v[1]), ac: String(v[2]) }));
     Object.assign(D.t.t2.p, { x: "", y: "", gx: "600", gy: "0", th: "0" });
   },
   referat: {
