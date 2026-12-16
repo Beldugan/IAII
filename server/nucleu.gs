@@ -1,5 +1,5 @@
 /**
- * Registrul de prezență și referate – portalul de laborator Autovehicule Rutiere (FIMIM, UOC).
+ * Registrul de prezență și referate – portalul de laborator IAII (FIMIM, UOC).
  * Același script se folosește pentru fiecare disciplină, într-o foaie de calcul separată (legată de clasa din Classroom); cele două discipline: API și ST.
  * Disciplina foii se alege la „Configurare inițială” și se păstrează în Proprietățile scriptului (DISCIPLINA).
  *
