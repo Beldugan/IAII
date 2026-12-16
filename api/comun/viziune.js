@@ -1,4 +1,4 @@
-/* API – Lucrarea 10. Motorul de viziune al laboratorului virtual: scena sintetică (bandă cu piese) și algoritmii
+/* API – nucleul comun de viziune al laboratoarelor virtuale: scena sintetică (bandă cu piese) și algoritmii
    OpenCV refăcuți în JavaScript – filtrul median, Canny, HoughCircles (HOUGH_GRADIENT), HoughLines/HoughLinesP,
    matchTemplate (TM_CCOEFF_NORMED), ORB (FAST + Harris + orientare + rBRIEF), potrivirea Hamming cu verificare încrucișată,
    RANSAC pentru transformarea de similaritate, pragul Otsu, etichetarea componentelor conexe, înfășurătoarea convexă

@@ -15,22 +15,23 @@ const PORTAL = {
   discipline: {
     API: {
       nume: "Analiza și prelucrarea imaginilor", an: "anul III", sem: 1, cod: "MI3102", tip: "Laborator", dosar: "api",
-      indrumar: "Analiza și prelucrarea imaginilor – lucrări de laborator (G. Prodan, A.-M. Beldugan, 2026)",
+      indrumar: "Analiza și prelucrarea imaginilor – îndrumar de laborator (A.-M. Beldugan, 2026)",
       endpoint: "",                       // adresa scriptului Apps Script (registrul de prezență); gol: mod demonstrativ
       lucrari: [
-        "Mediul de lucru Python – OpenCV – JupyterLab. Primii pași în lucrul cu imagini digitale",
-        "Sistemul de viziune: cameră, senzor CMOS, obiectiv, iluminare; achiziția imaginilor și influența expunerii",
-        "Spații de culoare (RGB, HSV, Lab, niveluri de gri) și conversii; segmentarea după culoare",
-        "Segmentarea imaginilor: prag global, metoda Otsu, prag adaptiv; segmentarea pe regiuni și watershed",
-        "Detecția muchiilor: operatorii Sobel, Prewitt, Laplacian și Canny; aproximarea poligonală a contururilor",
-        "Transformata Fourier 2D: spectrul imaginii, filtre trece-jos și trece-sus, eliminarea zgomotului periodic",
-        "Morfologie matematică: eroziune, dilatare, deschidere, închidere, top-hat, hit-or-miss, schelet – detectarea defectelor",
-        "Analiza obiectelor (blob analysis): etichetare, proprietăți geometrice, numărarea și sortarea pieselor",
-        "Calibrarea camerei, corecția distorsiunii și măsurarea dimensională din imagini",
+        "Sistemul de viziune: cameră, senzor CMOS, obiectiv, iluminare; achiziția imaginilor și influența expunerii; reprezentarea imaginii digitale",
+        "Spații de culoare (RGB, HSV, Lab, niveluri de gri) și conversii; segmentarea după culoare – sortarea pieselor și verificarea culorii ambalajelor",
+        "Histograma și operațiile punctuale: ajustarea contrastului, corecția gamma, egalizarea histogramei (inclusiv adaptivă, CLAHE)",
+        "Filtrarea în domeniul spațial: convoluția, filtre de medie, Gauss, median, bilateral; reducerea zgomotului și influența asupra muchiilor",
+        "Transformata Fourier 2D: spectrul imaginii, filtre trece-jos și trece-sus, eliminarea zgomotului periodic; inspecția texturilor",
+        "Detecția muchiilor: operatorii Sobel, Prewitt, Laplacian și Canny; conectarea contururilor și aproximarea lor poligonală",
+        "Segmentarea imaginilor: prag global, metoda Otsu, prag adaptiv; segmentarea pe regiuni și transformata watershed pentru obiecte în contact",
+        "Morfologie matematică: eroziune, dilatare, deschidere, închidere, gradient morfologic, top-hat, hit-or-miss, schelet – detectarea defectelor de suprafață",
+        "Analiza obiectelor (blob analysis): etichetarea componentelor conexe, proprietăți geometrice; numărarea și sortarea pieselor",
+        "Calibrarea camerei (tabla de șah), corecția distorsiunii și măsurarea dimensională din imagini în milimetri; estimarea incertitudinii de măsurare",
         "Localizarea pieselor: transformata Hough (linii, cercuri), potrivirea după model și după trăsături (ORB) – determinarea poziției și orientării pentru un robot",
-        "Citirea automată a codurilor de bare, a codurilor QR/DataMatrix și a textului (OCR); codul de container ISO 6346",
-        "Învățarea profundă pentru inspecție: clasificarea pieselor OK/NOK și detecția defectelor (transfer learning)",
-        "Evaluarea portofoliului de lucrări de laborator și prezentarea aplicației de inspecție realizate în echipă"
+        "Citirea automată a codurilor de bare, a codurilor QR/DataMatrix și a textului (OCR); aplicație: codul de container ISO 6346 cu verificarea cifrei de control",
+        "Învățarea profundă pentru inspecție: clasificarea pieselor OK/NOK și detecția defectelor cu un model preantrenat (transfer learning); precizie, sensibilitate, matrice de confuzie",
+        "Evaluarea portofoliului de lucrări de laborator: referatele lucrărilor 1–13 și prezentarea unei aplicații de inspecție realizate în echipă"
       ]
     },
     ST: {
@@ -56,7 +57,7 @@ const PORTAL = {
     }
   },
   /** descrierea din lista lucrărilor, pentru lucrările realizate */
-  descrieri: { "api-l10": "laborator virtual · transformata Hough, corelația normalizată, ORB, dreptunghiul minim · coordonatele de prindere pentru robot · referat" },
+  descrieri: { "api-l11": "laborator virtual · transformata Hough, corelația normalizată, ORB, dreptunghiul minim · coordonatele de prindere pentru robot · referat" },
   /** lucrările deja realizate în portal: cod → cale */
-  realizate: { "api-l10": "api/l10/" }
+  realizate: { "api-l11": "api/l11/" }
 };

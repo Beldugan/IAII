@@ -1,7 +1,7 @@
-/* API – Lucrarea 10. Parametrii individuali ai scenei (poziția și orientarea pieselor, iluminarea, zgomotul senzorului)
+/* API – Lucrarea 11. Parametrii individuali ai scenei (poziția și orientarea pieselor, iluminarea, zgomotul senzorului)
    și calibrarea mână–ochi a robotului; folosit identic în aplicație și pe serverul Apps Script. */
 var MODELE = typeof MODELE !== "undefined" ? MODELE : {};
-MODELE["api-l10"] = (function () {
+MODELE["api-l11"] = (function () {
   var POB = 0.1406;                       // scara în planul pieselor [mm/px] (lucrarea 9)
   var SLOTURI = [["saiba-mare", 88, 98], ["saiba-mica", 424, 92], ["saiba-mica", 82, 290], ["saiba-mare", 424, 290], ["saiba-mare", 168, 316], ["piulita", 336, 318]];
   var ROTIRI = [0, 5, 10, 20, 30, 45];    // rotirile plăcuței pe masa rotativă [°]
