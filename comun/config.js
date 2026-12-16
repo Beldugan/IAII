@@ -57,7 +57,7 @@ const PORTAL = {
     }
   },
   /** descrierea din lista lucrărilor, pentru lucrările realizate */
-  descrieri: { "api-l11": "laborator virtual · transformata Hough, corelația normalizată, ORB, dreptunghiul minim · coordonatele de prindere pentru robot · referat" },
+  descrieri: { "api-l10": "laborator virtual · calibrarea Zhang cu tabla de șah, obiectivele de 8 și 16 mm · corecția distorsiunii · măsurare subpixel și incertitudine · referat", "api-l11": "laborator virtual · transformata Hough, corelația normalizată, ORB, dreptunghiul minim · coordonatele de prindere pentru robot · referat" },
   /** lucrările deja realizate în portal: cod → cale */
-  realizate: { "api-l11": "api/l11/" }
+  realizate: { "api-l10": "api/l10/", "api-l11": "api/l11/" }
 };
