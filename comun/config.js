@@ -37,7 +37,7 @@ const PORTAL = {
     ST: {
       nume: "Senzori și traductoare", an: "anul III", sem: 1, cod: "MI3103", tip: "Laborator", dosar: "st",
       indrumar: "Senzori și traductoare – îndrumar de laborator (A.-M. Beldugan, 2026)",
-      endpoint: "",
+      endpoint: "https://script.google.com/macros/s/AKfycby9Mtp7lJC5Qy4uLCgiJWtOfV-WqH8bIoMgoAHWgBMJ9gnI-P_--mrFufXTuFNkNW-1/exec",
       lucrari: [
         "Norme de securitate a muncii. Lanțul de măsură și platforma de achiziție",
         "Caracteristicile statice ale traductoarelor și incertitudinea de măsurare",
