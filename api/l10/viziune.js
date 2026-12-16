@@ -333,8 +333,8 @@ var VIZ = (function () {
     var c = Math.cos(r.unghi * RAD), s = Math.sin(r.unghi * RAD), w2 = r.w / 2, h2 = r.h / 2;
     return [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]].map(function (p) { return [r.cx + p[0] * c - p[1] * s, r.cy + p[0] * s + p[1] * c]; });
   }
-  function localizarePlaca(img) {
-    var t0 = now(), g = gauss5(img), T = otsu(g), bin = new Uint8Array(W * H), i; for (i = 0; i < W * H; i++) bin[i] = g[i] > T ? 1 : 0;
+  function localizarePlaca(img, inversat) {
+    var t0 = now(), g = gauss5(img), T = otsu(g), bin = new Uint8Array(W * H), i; for (i = 0; i < W * H; i++) bin[i] = (inversat ? g[i] < T : g[i] > T) ? 1 : 0;
     var C = componente(bin), cand = C.comp.filter(function (c) { return c.x0 > 0 && c.x1 < W - 1 && c.y0 > 0 && c.y1 < H - 1 && c.arie > 300; });
     cand.sort(function (a, b) { return b.arie - a.arie; });
     if (!cand.length) return null;
@@ -346,13 +346,17 @@ var VIZ = (function () {
   /** unghiul laturii lungi [0°, 180°) din rezultatul minAreaRect (oricare convenție OpenCV) */
   function unghiLaturaLunga(w, h, u) { var t = w >= h ? u : u + 90; t = ((t % 180) + 180) % 180; return t; }
 
+  /** decupează o regiune dreptunghiulară (șablonul ales de utilizator) */
+  function decupeaza(img, x, y, w, h) { var t = new Float32Array(w * h); for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) t[j * w + i] = img[(y + j) * W + x + i]; return { img: t, w: w, h: h }; }
+  /** cadrul unei camere / al unei fotografii → niveluri de gri 512 × 384 (decupare centrată la raportul 4:3) */
+  function dinSursa(ctx) { var d = ctx.getImageData(0, 0, W, H).data, o = new Float32Array(W * H); for (var i = 0; i < W * H; i++) o[i] = Math.round(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]); return o; }
   function now() { return (typeof performance !== "undefined" ? performance.now() : Date.now()); }
 
   return {
     W: W, H: H, RAD: RAD, mulb: mulb, PLACA: PLACA, SAIBA_MARE: SAIBA_MARE, SAIBA_MICA: SAIBA_MICA, PIULITA: PIULITA,
     scena: scena, randeaza: randeaza, sablon: sablon, median5: median5, gauss5: gauss5, canny: canny,
     houghCercuri: houghCercuri, houghLinii: houghLinii, potrivireSablon: potrivireSablon, orb: orb, localizareORB: localizareORB,
-    otsu: otsu, localizarePlaca: localizarePlaca, unghiLaturaLunga: unghiLaturaLunga, colturiDreptunghi: colturiDreptunghi, aplica: aplica
+    otsu: otsu, localizarePlaca: localizarePlaca, unghiLaturaLunga: unghiLaturaLunga, decupeaza: decupeaza, dinSursa: dinSursa, colturiDreptunghi: colturiDreptunghi, aplica: aplica
   };
 })();
 if (typeof module !== "undefined") module.exports = VIZ;

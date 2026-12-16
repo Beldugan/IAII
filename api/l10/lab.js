@@ -8,6 +8,7 @@ const W = VIZ.W, H = VIZ.H, ROTIRI = M10.ROTIRI;
 
 /* ------------------------------------------------------------------ starea simulatorului */
 const sim = {
+  sursa: "sintetic", ext: null, tplExt: null, flux: null, viu: false, continuu: false, inversat: false, alegeSablon: false, sel: null, _tc: 0,
   mod: "lucru", alfa: 0, metoda: "orig", thetaDemo: null, S: null, img: null, cheie: "", rez: {}, muchii: false, acum: true,
   par: { dp: 1.2, minDist: 50, param1: 110, param2: 30, minR: 20, maxR: 50, lPrag: 60, lMin: 40, lGap: 6, oPrag: 20, oN: 400, oD: 64 }
 };
@@ -18,7 +19,11 @@ const wrap90 = a => { a = ((a + 90) % 180 + 180) % 180 - 90; return a === -90 ? 
 const deg360 = a => ((a % 360) + 360) % 360;
 
 function parametriScena() { const p = Object.assign({}, P()); if (!MOD.eval && sim.thetaDemo != null) p.theta = sim.thetaDemo; return p; }
+const extern = () => sim.sursa !== "sintetic";
+const tplActiv = () => (extern() && sim.tplExt) || TPL;
+const tplOActiv = () => (extern() && sim.tplExt) || TPLO;
 function imagine() {
+  if (extern()) { if (sim.img !== sim.ext) { sim.img = sim.ext; sim.rez = {}; sim.cheie = ""; } return sim.img; }
   const pp = parametriScena(), cheie = [pp.seed, pp.theta, sim.mod, sim.alfa].join("|");
   if (cheie !== sim.cheie) { sim.S = VIZ.scena(pp, sim.mod === "masa" ? sim.alfa : null); sim.img = VIZ.randeaza(sim.S); sim.cheie = cheie; sim.rez = {}; }
   return sim.img;
@@ -33,13 +38,16 @@ function evalueazaCercuri(c) {
 /* ------------------------------------------------------------------ rularea algoritmilor */
 function ruleaza() {
   const img = imagine(), p = sim.par;
+  if (!img) { deseneaza(); return; }
+  const ext = extern();
+  if (ext && (sim.metoda === "sablon" || sim.metoda === "orb") && !sim.tplExt) { sim.rez[sim.metoda] = null; deseneaza(); $("#msg-inreg").textContent = "Pentru imaginile proprii alegeți întâi șablonul: „Selectează șablonul pe imagine”, apoi trageți un dreptunghi în jurul piesei."; return; }
   let r = null;
   switch (sim.metoda) {
-    case "cercuri": r = VIZ.houghCercuri(img, { dp: p.dp, minDist: p.minDist, param1: p.param1, param2: p.param2, minR: p.minR, maxR: p.maxR }); Object.assign(r, evalueazaCercuri(r.cercuri)); break;
+    case "cercuri": r = VIZ.houghCercuri(img, { dp: p.dp, minDist: p.minDist, param1: p.param1, param2: p.param2, minR: p.minR, maxR: p.maxR }); if (!ext) Object.assign(r, evalueazaCercuri(r.cercuri)); break;
     case "linii": r = VIZ.houghLinii(img, { prag: p.lPrag, minLen: p.lMin, maxGap: p.lGap }); break;
-    case "sablon": r = VIZ.potrivireSablon(img, TPL); r.dpoz = Math.hypot(r.cx - sim.S.placa.x, r.cy - sim.S.placa.y); break;
-    case "orb": r = VIZ.localizareORB(img, TPLO, { prag: p.oPrag, N: p.oN, dmax: p.oD }); if (r.gasit) r.dpoz = Math.hypot(r.cx - sim.S.placa.x, r.cy - sim.S.placa.y); break;
-    case "rect": r = VIZ.localizarePlaca(img); break;
+    case "sablon": { const t = tplActiv(); r = VIZ.potrivireSablon(img, t); r.tw = t.w; r.th = t.h; if (!ext) r.dpoz = Math.hypot(r.cx - sim.S.placa.x, r.cy - sim.S.placa.y); break; }
+    case "orb": { const t = tplOActiv(); r = VIZ.localizareORB(img, t, { prag: p.oPrag, N: p.oN, dmax: p.oD }); r.tpl = t; if (r.gasit && !ext) r.dpoz = Math.hypot(r.cx - sim.S.placa.x, r.cy - sim.S.placa.y); break; }
+    case "rect": r = VIZ.localizarePlaca(img, sim.inversat); break;
     default: r = { ms: 0 };
   }
   sim.rez[sim.metoda] = r;
@@ -69,31 +77,35 @@ function cruce(g, x, y, d, cul) { g.strokeStyle = cul; g.lineWidth = 1.6; g.begi
 function sageata(g, x, y, ung, L, cul) { const c = Math.cos(ung * VIZ.RAD), s = Math.sin(ung * VIZ.RAD), x2 = x + L * c, y2 = y + L * s; g.strokeStyle = cul; g.fillStyle = cul; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 9 * c + 4.5 * s, y2 - 9 * s - 4.5 * c); g.lineTo(x2 - 9 * c - 4.5 * s, y2 - 9 * s + 4.5 * c); g.fill(); }
 
 function deseneaza() {
-  if (!sim.img) return;
+  if (sim.viu && sim.flux) return;   // previzualizarea camerei se desenează în bucla simulatorului
+  if (!sim.img) { const g = $("#cv-scena").getContext("2d"); g.fillStyle = "#0b1118"; g.fillRect(0, 0, W, H); text(g, sim.sursa === "camera" ? "Porniți camera și apăsați „Captură”" : "Alegeți o imagine (PNG/JPG)", 14, 24, "#ffd23f"); $("#cv-aux").hidden = true; return; }
   const cv = $("#cv-scena"), g = imagineGri(cv), ax = $("#cv-aux"), r = sim.rez[sim.metoda], m = sim.metoda, CV = "#27d07a", CR = "#ff5a5a", CG = "#ffd23f";
   $("#aux-titlu").textContent = ""; ax.hidden = true;
+  if (sim.sel) { g.strokeStyle = "#ffd23f"; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(sim.sel.x, sim.sel.y, sim.sel.w, sim.sel.h); g.setLineDash([]); }
+  if (sim.alegeSablon) { text(g, "Trageți un dreptunghi în jurul piesei-model", 10, 20, "#ffd23f"); return; }
   if (!r) { text(g, "Apăsați „Rulează” sau modificați un parametru", 10, 20, "#ffd23f"); return; }
+  const ext = extern();
   if (m === "cercuri") {
-    r.cercuri.forEach((c, i) => { g.strokeStyle = c.ok ? CV : CR; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 2 * Math.PI); g.stroke(); cruce(g, c.x, c.y, 4, c.ok ? CV : CR); text(g, `${i + 1}: r = ${fmt(c.r, 1)}`, c.x - 26, c.y - c.r - 5, c.ok ? "#bff5d3" : "#ffc4c4"); });
-    text(g, `HoughCircles: ${r.cercuri.length} cercuri (${r.cor} corecte, ${r.fal} false) · ${fmt(r.ms, 0)} ms`, 8, H - 8, "#fff");
+    r.cercuri.forEach((c, i) => { if (ext) c.ok = true; g.strokeStyle = c.ok ? CV : CR; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 2 * Math.PI); g.stroke(); cruce(g, c.x, c.y, 4, c.ok ? CV : CR); text(g, `${i + 1}: r = ${fmt(c.r, 1)}`, c.x - 26, c.y - c.r - 5, c.ok ? "#bff5d3" : "#ffc4c4"); });
+    text(g, ext ? `HoughCircles: ${r.cercuri.length} cercuri – numărați voi detecțiile corecte și false · ${fmt(r.ms, 0)} ms` : `HoughCircles: ${r.cercuri.length} cercuri (${r.cor} corecte, ${r.fal} false) · ${fmt(r.ms, 0)} ms`, 8, H - 8, "#fff");
     if (sim.acum) { ax.hidden = false; $("#aux-titlu").textContent = "Acumulatorul centrelor (dp = " + fmt(sim.par.dp, 1) + "): fiecare punct de muchie votează de-a lungul direcției gradientului"; let mx = 1; r.acc.forEach(v => { if (v > mx) mx = v; }); const ga = laCanvas(ax, r.acc, r.aw, r.ah, v => cald(Math.sqrt(v / mx))); r.cercuri.forEach(c => { ga.strokeStyle = c.ok ? CV : CR; ga.lineWidth = 1.2; ga.strokeRect(c.x / sim.par.dp - 4, c.y / sim.par.dp - 4, 8, 8); }); }
   } else if (m === "linii") {
     r.segmente.slice(0, 16).forEach((s, i) => { g.strokeStyle = `hsl(${(i * 47) % 360} 90% 60%)`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke(); });
     text(g, `HoughLinesP: ${r.segmente.length} segmente din ${r.varfuri.length} maxime (ρ, θ) · ${fmt(r.ms, 0)} ms`, 8, H - 8);
     if (sim.acum) { ax.hidden = false; $("#aux-titlu").textContent = "Spațiul parametrilor (θ = 0…179° pe orizontală, ρ pe verticală): fiecare punct de muchie devine o sinusoidă ρ = x·cos θ + y·sin θ"; let mx = 1; r.acc.forEach(v => { if (v > mx) mx = v; }); const tr = new Float32Array(r.nT * r.nR); for (let t = 0; t < r.nT; t++) for (let k = 0; k < r.nR; k++) tr[k * r.nT + t] = r.acc[t * r.nR + k]; const ga = laCanvas(ax, tr, r.nT, r.nR, v => cald(Math.pow(v / mx, 0.45))); r.varfuri.forEach(p => { ga.strokeStyle = "#27d07a"; ga.lineWidth = 1; ga.beginPath(); ga.arc(p.theta, p.rho + r.dmax, 4, 0, 2 * Math.PI); ga.stroke(); }); }
   } else if (m === "sablon") {
-    const ok = r.dpoz <= 6; g.strokeStyle = ok ? CV : CR; g.lineWidth = 2.4; g.strokeRect(r.x, r.y, TPL.w, TPL.h); cruce(g, r.cx, r.cy, 6, ok ? CV : CR);
+    const ok = ext ? r.rmax >= 0.8 : r.dpoz <= 6, TP = tplActiv(); g.strokeStyle = ok ? CV : CR; g.lineWidth = 2.4; g.strokeRect(r.x, r.y, r.tw, r.th); cruce(g, r.cx, r.cy, 6, ok ? CV : CR);
     text(g, `matchTemplate (TM_CCOEFF_NORMED): r_max = ${fmt(r.rmax, 3)} în (${fmt(r.cx, 0)}; ${fmt(r.cy, 0)}) px · ${fmt(r.ms, 0)} ms`, 8, H - 8);
-    ax.hidden = false; $("#aux-titlu").textContent = "Șablonul (plăcuța la 0°, " + TPL.w + " × " + TPL.h + " px) și harta corelației R(x, y), calculată la jumătate de rezoluție";
-    const tw = TPL.w, gap = 12, Rw = r.rw, Rh = r.rh, sc = 2; ax.width = tw + gap + Rw * sc; ax.height = Math.max(TPL.h, Rh * sc);
+    ax.hidden = false; $("#aux-titlu").textContent = (ext ? "Șablonul ales de voi (" : "Șablonul (plăcuța la 0°, ") + TP.w + " × " + TP.h + " px) și harta corelației R(x, y), calculată la jumătate de rezoluție";
+    const tw = TP.w, gap = 12, Rw = r.rw, Rh = r.rh, sc = 2; ax.width = tw + gap + Rw * sc; ax.height = Math.max(TP.h, Rh * sc);
     const ga = ax.getContext("2d"); ga.fillStyle = "#0b1118"; ga.fillRect(0, 0, ax.width, ax.height);
-    const ti = ga.createImageData(tw, TPL.h); for (let i = 0; i < tw * TPL.h; i++) { ti.data[4 * i] = ti.data[4 * i + 1] = ti.data[4 * i + 2] = TPL.img[i]; ti.data[4 * i + 3] = 255; } ga.putImageData(ti, 0, 0);
+    const ti = ga.createImageData(tw, TP.h); for (let i = 0; i < tw * TP.h; i++) { ti.data[4 * i] = ti.data[4 * i + 1] = ti.data[4 * i + 2] = TP.img[i]; ti.data[4 * i + 3] = 255; } ga.putImageData(ti, 0, 0);
     const tmp = document.createElement("canvas"); laCanvas(tmp, r.R, Rw, Rh, v => cald((v + 0.2) / 1.2)); ga.imageSmoothingEnabled = false; ga.drawImage(tmp, tw + gap, 0, Rw * sc, Rh * sc);
     ga.strokeStyle = "#27d07a"; ga.strokeRect(tw + gap + r.x - 3, r.y - 3, 6, 6);
   } else if (m === "orb") {
     r.kpB.forEach(k => { g.strokeStyle = "rgba(90,200,255,.85)"; g.lineWidth = 1; g.beginPath(); g.arc(k.x, k.y, 3.5, 0, 2 * Math.PI); g.stroke(); g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x + 7 * Math.cos(k.unghi * VIZ.RAD), k.y + 7 * Math.sin(k.unghi * VIZ.RAD)); g.stroke(); });
     if (r.gasit) {
-      const L2 = VIZ.PLACA.L / 2, l2 = VIZ.PLACA.l / 2, col = [[-L2, -l2], [L2, -l2], [L2, l2], [-L2, l2]].map(q => VIZ.aplica(r.T, q));
+      const L2 = ext ? r.tpl.w / 2 : VIZ.PLACA.L / 2, l2 = ext ? r.tpl.h / 2 : VIZ.PLACA.l / 2, col = [[-L2, -l2], [L2, -l2], [L2, l2], [-L2, l2]].map(q => VIZ.aplica(r.T, q));
       g.strokeStyle = CG; g.lineWidth = 2.4; g.beginPath(); col.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
       r.inliere.forEach(i => { const k = r.kpB[r.potriviri[i].b]; g.fillStyle = CV; g.beginPath(); g.arc(k.x, k.y, 3, 0, 2 * Math.PI); g.fill(); });
       sageata(g, r.cx, r.cy, r.unghi, 58, CG); cruce(g, r.cx, r.cy, 6, CG);
@@ -101,15 +113,15 @@ function deseneaza() {
     } else text(g, `ORB: ${r.potriviri.length} potriviri – transformarea nu a putut fi estimată`, 8, H - 8, "#ffc4c4");
     // potrivirile: șablonul (stânga) și scena micșorată (dreapta)
     ax.hidden = false; $("#aux-titlu").textContent = "Potrivirile descriptorilor (distanța Hamming, verificare încrucișată): verde – inliere RANSAC, roșu – potriviri respinse";
-    const sc = 0.5, ox = TPLO.w + 16; ax.width = ox + W * sc; ax.height = Math.max(TPLO.h, H * sc);
+    const TO = r.tpl, sc = 0.5, ox = TO.w + 16; ax.width = ox + W * sc; ax.height = Math.max(TO.h, H * sc);
     const ga = ax.getContext("2d"); ga.fillStyle = "#0b1118"; ga.fillRect(0, 0, ax.width, ax.height);
-    const tmp = document.createElement("canvas"); laCanvas(tmp, TPLO.img, TPLO.w, TPLO.h); ga.drawImage(tmp, 0, (ax.height - TPLO.h) / 2);
+    const tmp = document.createElement("canvas"); laCanvas(tmp, TO.img, TO.w, TO.h); ga.drawImage(tmp, 0, (ax.height - TO.h) / 2);
     const tmp2 = document.createElement("canvas"); laCanvas(tmp2, sim.img, W, H); ga.drawImage(tmp2, ox, 0, W * sc, H * sc);
-    const ty = (ax.height - TPLO.h) / 2, inl = new Set(r.inliere || []);
+    const ty = (ax.height - TO.h) / 2, inl = new Set(r.inliere || []);
     r.potriviri.forEach((q, i) => { const a = r.kpA[q.a], b = r.kpB[q.b]; ga.strokeStyle = inl.has(i) ? "rgba(39,208,122,.85)" : "rgba(255,90,90,.75)"; ga.lineWidth = 1; ga.beginPath(); ga.moveTo(a.x, a.y + ty); ga.lineTo(ox + b.x * sc, b.y * sc); ga.stroke(); });
     r.kpA.forEach(k => { ga.strokeStyle = "rgba(90,200,255,.9)"; ga.beginPath(); ga.arc(k.x, k.y + ty, 3, 0, 2 * Math.PI); ga.stroke(); });
   } else if (m === "rect") {
-    if (!r) return;
+    if (!r) { text(g, "Nu s-a găsit niciun obiect (încercați „Piese întunecate pe fundal deschis”)", 8, H - 8, "#ffc4c4"); return; }
     const d = g.getImageData(0, 0, W, H); r.placa.px.forEach(p => { d.data[4 * p] = d.data[4 * p] * 0.55; d.data[4 * p + 1] = d.data[4 * p + 1] * 0.75 + 30; d.data[4 * p + 2] = Math.min(255, d.data[4 * p + 2] * 0.6 + 110); }); g.putImageData(d, 0, 0);
     g.strokeStyle = "#5ad1ff"; g.lineWidth = 1.4; g.beginPath(); r.hull.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
     g.strokeStyle = CG; g.lineWidth = 2.4; g.beginPath(); r.colturi.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.stroke();
@@ -120,15 +132,16 @@ function deseneaza() {
     ax.hidden = false; $("#aux-titlu").textContent = `Imaginea binară (prag Otsu T = ${r.prag}); componenta cea mai mare care nu atinge marginea este plăcuța`;
     laCanvas(ax, r.bin, W, H, v => v ? [235, 240, 245] : [16, 22, 30]);
   }
-  if (sim.mod === "masa") { text(g, `Masa rotativă: α = ${sim.alfa}°`, W - 150, 20, "#ffd23f"); }
+  if (ext) text(g, sim.sursa === "camera" ? "Cadru capturat de la cameră" : "Imagine încărcată", W - 160, 20, "#ffd23f");
+  else if (sim.mod === "masa") { text(g, `Masa rotativă: α = ${sim.alfa}°`, W - 150, 20, "#ffd23f"); }
 }
 
 function actualizeazaAfisaje() {
   const r = sim.rez[sim.metoda], m = sim.metoda, A = (i, t, v, u) => { $(`#af${i}-t`).textContent = t; $(`#af${i}`).innerHTML = v; $(`#af${i}-u`).textContent = u; };
   if (!r || m === "orig") { A(1, "Imaginea", `${W} × ${H}`, "px, 8 biți"); A(2, "Scara în planul pieselor", fmt(P().pob, 4), "mm/px"); A(3, "Câmpul vizual", `${fmt(W * P().pob, 1)} × ${fmt(H * P().pob, 1)}`, "mm"); A(4, "Scena", sim.mod === "masa" ? `α = ${sim.alfa}°` : "lucru", sim.mod === "masa" ? "masa rotativă" : "piesa adusă de bandă"); return; }
-  if (m === "cercuri") { A(1, "Cercuri găsite", r.cercuri.length, "HoughCircles"); A(2, "Corecte / false", `${r.cor} / ${r.fal}`, "față de cele 5 șaibe"); A(3, "Timp de calcul", fmt(r.ms, 0), "ms (medianBlur + Canny + vot)"); A(4, "Pixeli de muchie", r.muchii.nr, `Canny ${fmt(sim.par.param1 / 2, 0)} / ${sim.par.param1}`); }
+  if (m === "cercuri") { A(1, "Cercuri găsite", r.cercuri.length, "HoughCircles"); if (extern()) A(2, "Raza medie", r.cercuri.length ? fmt(r.cercuri.reduce((s, c) => s + c.r, 0) / r.cercuri.length, 1) : "—", "px"); else A(2, "Corecte / false", `${r.cor} / ${r.fal}`, "față de cele 5 șaibe"); A(3, "Timp de calcul", fmt(r.ms, 0), "ms (medianBlur + Canny + vot)"); A(4, "Pixeli de muchie", r.muchii.nr, `Canny ${fmt(sim.par.param1 / 2, 0)} / ${sim.par.param1}`); }
   if (m === "linii") { const s = r.segmente[0]; A(1, "Segmente", r.segmente.length, "HoughLinesP"); A(2, "Cel mai lung", s ? fmt(s.L, 0) : "—", s ? `px, θ = ${s.theta}°` : ""); A(3, "Timp de calcul", fmt(r.ms, 0), "ms"); A(4, "Maxime (ρ, θ)", r.varfuri.length, `prag ${sim.par.lPrag} voturi`); }
-  if (m === "sablon") { A(1, "r<sub>max</sub>".replace(/<[^>]+>/g, ""), fmt(r.rmax, 3), "corelația normalizată"); A(2, "Centrul găsit", `${fmt(r.cx, 0)}; ${fmt(r.cy, 0)}`, "px"); A(3, "Abaterea față de piesă", fmt(r.dpoz, 1), r.dpoz <= 6 ? "px – localizare corectă" : "px – localizare greșită"); A(4, "Timp de calcul", fmt(r.ms, 0), "ms"); }
+  if (m === "sablon") { A(1, "r<sub>max</sub>".replace(/<[^>]+>/g, ""), fmt(r.rmax, 3), "corelația normalizată"); A(2, "Centrul găsit", `${fmt(r.cx, 0)}; ${fmt(r.cy, 0)}`, "px"); if (extern()) A(3, "Decizia", r.rmax >= 0.8 ? "găsit" : "nesigur", "pragul uzual r ≥ 0,8"); else A(3, "Abaterea față de piesă", fmt(r.dpoz, 1), r.dpoz <= 6 ? "px – localizare corectă" : "px – localizare greșită"); A(4, "Timp de calcul", fmt(r.ms, 0), "ms"); }
   if (m === "orb") { A(1, "Puncte-cheie", `${r.kpA.length} / ${r.kpB.length}`, "șablon / scenă"); A(2, "Potriviri / inliere", r.gasit ? `${r.potriviri.length} / ${r.inliere.length}` : `${r.potriviri.length} / —`, "Hamming + RANSAC"); A(3, "Orientarea θ", r.gasit ? fmt(deg360(r.unghi), 1) : "—", "° (0…360°)"); A(4, "Timp de calcul", fmt(r.ms, 0), "ms"); }
   if (m === "rect") { const R = r.rect; A(1, "Centrul", `${fmt(R.cx, 1)}; ${fmt(R.cy, 1)}`, "px"); A(2, "Laturile (w × h)", `${fmt(R.w, 1)} × ${fmt(R.h, 1)}`, "px"); A(3, "Unghiul OpenCV", fmt(R.unghi, 1), "° (convenția ≥ 4.5)"); A(4, "Timp de calcul", fmt(r.ms, 0), "ms (Otsu + etichetare)"); }
 }
@@ -136,6 +149,7 @@ function actualizeazaAfisaje() {
 /* ------------------------------------------------------------------ înregistrarea în tabele */
 function inregistreaza(ev, C) {
   const msg = $("#msg-inreg"), r = sim.rez[sim.metoda], cel = [], log = { metoda: sim.metoda, mod: sim.mod, alfa: sim.alfa, par: Object.assign({}, sim.par) };
+  if (extern()) { msg.textContent = "Imaginile de la cameră și fotografiile servesc la exersare și la referat; tabelele se completează din scena individuală a laboratorului (în modul demonstrativ, valorile de la standul real se pot scrie și manual în tabele)."; return; }
   if (!$("#ck-cabluri").checked || !$("#ck-led").checked) { msg.textContent = "Bifați întâi pregătirea standului (NSSM)."; return; }
   if (!r || sim.metoda === "orig") { msg.textContent = "Alegeți o metodă și rulați algoritmul înainte de înregistrare."; return; }
   const ms = Math.max(1, Math.round(r.ms));
@@ -288,7 +302,7 @@ ${EC("Y<sub>R</sub> = Y<sub>0</sub> + p<sub>ob</sub> · [(u − u<sub>0</sub>) �
 <li>Treceți la scena „Masa rotativă”. Pentru α = 0°, 5°, 10°, 20°, 30° și 45° rulați „Potrivire după model” și înregistrați r<sub>max</sub> și abaterea poziției (Tabelul 10.2).</li>
 <li>Pentru aceleași rotiri rulați „Trăsături ORB” și înregistrați unghiul estimat, inlierele și potrivirile.</li>
 <li>Reveniți la „Poziția de lucru”: rulați „Dreptunghi minim” și înregistrați centrul, laturile și unghiul (Tabelul 10.3); rulați ORB și înregistrați orientarea θ<sub>ORB</sub>. Calculați θ<sub>L</sub>, L, l și coordonatele de prindere pentru robot (10.6)…(10.9).</li>
-<li>În tabul „Robotul” urmăriți sortarea pieselor cu lista de prindere calculată; pe standul real refaceți pașii cu programul de mai jos.</li></ol>
+<li>În tabul „Robotul” urmăriți sortarea pieselor cu lista de prindere calculată; pe standul real refaceți pașii cu programul de mai jos.</li><li>Opțional, cu imagini reale: la „Sursa imaginii” alegeți „Camera” (camera laptopului, o cameră USB sau camera de acțiune a standului în modul webcam) sau „Fotografie din fișier”. Capturați piesele, alegeți șablonul trăgând un dreptunghi pe imagine, rotiți piesa și repetați captura; comparați comportarea metodelor pe imaginea reală cu cea din scena virtuală. Detecțiile corecte și false se numără de voi; tabelele rămân cele din scena individuală.</li></ol>
 <h3>Programul Python (standul real)</h3>
 <pre class="cod">import cv2, numpy as np
 g = cv2.imread("piese.png", 0)
@@ -440,7 +454,7 @@ function tabelPrindere(C) {
 
 /* ------------------------------------------------------------------ definiția lucrării */
 const PARAM_UI = [
-  ["cercuri", "dp", "dp (rezoluția acumulatorului)", 1, 2, 0.1], ["cercuri", "minDist", "minDist [px]", 10, 120, 1], ["cercuri", "param1", "param1 (pragul Canny superior)", 40, 250, 5], ["cercuri", "param2", "param2 (pragul acumulatorului)", 10, 90, 1], ["cercuri", "minR", "minRadius [px]", 5, 60, 1], ["cercuri", "maxR", "maxRadius [px]", 20, 90, 1],
+  ["cercuri", "dp", "dp (rezoluția acumulatorului)", 1, 2, 0.1], ["cercuri", "minDist", "minDist [px]", 10, 120, 1], ["cercuri", "param1", "param1 (pragul Canny superior)", 40, 250, 5], ["cercuri", "param2", "param2 (pragul acumulatorului)", 10, 90, 1], ["cercuri", "minR", "minRadius [px]", 5, 150, 1], ["cercuri", "maxR", "maxRadius [px]", 10, 190, 1],
   ["linii", "lPrag", "threshold (voturi)", 20, 200, 5], ["linii", "lMin", "minLineLength [px]", 10, 200, 5], ["linii", "lGap", "maxLineGap [px]", 0, 30, 1],
   ["orb", "oPrag", "fastThreshold", 5, 60, 1], ["orb", "oN", "nfeatures (scena)", 50, 800, 10], ["orb", "oD", "distanța Hamming maximă", 20, 120, 2]
 ];
@@ -526,11 +540,28 @@ Cadru.porneste({
       <h2>Pregătire (NSSM)</h2>
       <label class="bifa"><input type="checkbox" id="ck-cabluri"> Cablurile camerei și ale iluminării verificate, standul pornit</label>
       <label class="bifa"><input type="checkbox" id="ck-led"> Inelul LED reglat fără a privi direct sursa</label>
+      <h2>Sursa imaginii</h2>
+      <label class="bifa"><input type="radio" name="sursa" value="sintetic" checked> Scena laboratorului virtual (individuală)</label>
+      <label class="bifa"><input type="radio" name="sursa" value="camera"> Camera (webcam, camera standului)</label>
+      <label class="bifa"><input type="radio" name="sursa" value="fisier"> Fotografie din fișier (PNG, JPG)</label>
+      <div id="ui-camera" style="display:none">
+        <label class="camp">Camera <select id="in-cam"><option value="">camera implicită</option></select></label>
+        <div class="rand-butoane"><button type="button" id="btn-cam">● Pornește camera</button><button type="button" id="btn-captura" disabled>📷 Captură</button></div>
+        <label class="bifa"><input type="checkbox" id="ck-continuu"> Procesare continuă (≈ 2 cadre/s)</label>
+        <p class="nota">Imaginea rămâne în browser: nu se trimite și nu se salvează nicăieri. Nu filmați persoane sau numere de înmatriculare (GDPR).</p>
+      </div>
+      <div id="ui-fisier" style="display:none"><label class="camp">Imaginea <input type="file" id="in-fisier" accept="image/*"></label></div>
+      <div id="ui-ext" style="display:none">
+        <button type="button" class="lat" id="btn-sablon">⬚ Selectează șablonul pe imagine</button>
+        <label class="bifa"><input type="checkbox" id="ck-invers"> Piese întunecate pe fundal deschis (pentru dreptunghiul minim)</label>
+      </div>
+      <div id="ui-scena">
       <h2>Scena</h2>
       <label class="bifa"><input type="radio" name="mod" value="lucru" checked> Poziția de lucru – plăcuța adusă de bandă</label>
       <label class="bifa"><input type="radio" name="mod" value="masa"> Masa rotativă – plăcuța rotită cu α</label>
       <label class="camp">Rotirea mesei α [°] <select id="in-alfa">${ROTIRI.map(a => `<option>${a}</option>`).join("")}</select></label>
       <label class="camp" data-doar-demo>Orientarea plăcuței pe bandă (demonstrativ) [°] <input type="range" id="in-theta" min="0" max="179" step="1"><small id="val-theta"></small></label>
+      </div>
       <h2>Metoda</h2>
       <label class="camp">Algoritmul <select id="in-metoda">
         <option value="orig">Imaginea originală</option><option value="cercuri">Hough – cercuri (HoughCircles)</option><option value="linii">Hough – linii (HoughLinesP)</option>
@@ -555,6 +586,7 @@ Cadru.porneste({
       $("#ck-muchii").addEventListener("change", e => { sim.muchii = e.target.checked; deseneaza(); });
       $("#ck-acum").addEventListener("change", e => { sim.acum = e.target.checked; deseneaza(); });
       $("#btn-ruleaza").addEventListener("click", ruleaza);
+      leagaSurse(C);
       $("#btn-inreg").addEventListener("click", e => inregistreaza(e, C));
       $("#in-theta").value = Math.round(C.P.theta); $("#val-theta").textContent = Math.round(C.P.theta) + "°";
       sincronizeazaUI(); imagine(); ruleaza();
@@ -562,14 +594,20 @@ Cadru.porneste({
     },
     aplicaEval(Pn, C) { setDate(C); sim.thetaDemo = null; sim.cheie = ""; if ($("#cv-scena")) { imagine(); ruleaza(); } if (ROB.reinit) ROB.reinit(); },
     reset(C) { sim.cheie = ""; },
+    cadru(dt, C, activ) {
+      if (!sim.flux || !activ) return;
+      const v = $("#video-cam"); if (!v || v.readyState < 2) return;
+      if (sim.viu) { deseneazaVideo(v, $("#cv-scena")); text($("#cv-scena").getContext("2d"), "Previzualizare – apăsați „Captură”", 10, 20, "#ffd23f"); }
+      if (sim.continuu) { sim._tc += dt; if (sim._tc > 0.5) { sim._tc = 0; capteaza(); } }
+    },
     redeseneaza() { /* canvas la rezoluția imaginii; CSS face scalarea */ },
     formule(C) {
       const r = sim.rez[sim.metoda]; if (!r) return [];
       if (sim.metoda === "rect") { const R = r.rect, th = VIZ.unghiLaturaLunga(R.w, R.h, R.unghi), o = M10.robot(R.cx, R.cy, th, C.P); return [
         ["Orientarea laturii lungi (10.6)", `θ<sub>L</sub> = ${fmt(R.unghi, 1)}°${R.w < R.h ? " + 90°" : ""} = <b>${fmt(th, 1)}°</b>`],
         ["Dimensiunile (10.7)", `L = ${fmt(Math.max(R.w, R.h), 1)}·${fmt(C.P.pob, 4)} = <b>${fmt(Math.max(R.w, R.h) * C.P.pob, 2)} mm</b>; l = <b>${fmt(Math.min(R.w, R.h) * C.P.pob, 2)} mm</b>`],
-        ["Prinderea (10.8)–(10.9)", `X<sub>R</sub> = <b>${fmt(o.X, 1)}</b> mm, Y<sub>R</sub> = <b>${fmt(o.Y, 1)}</b> mm, θ<sub>R</sub> = <b>${fmt(o.theta, 1)}°</b>`]]; }
-      if (sim.metoda === "sablon") return [["Corelația normalizată (10.3)", `r<sub>max</sub> = <b>${fmt(r.rmax, 3)}</b> în (${fmt(r.x, 0)}; ${fmt(r.y, 0)}) – colțul stânga-sus al șablonului`], ["Centrul piesei", `(${fmt(r.cx, 1)}; ${fmt(r.cy, 1)}) px = colț + (${TPL.w}/2; ${TPL.h}/2)`]];
+        ...(extern() ? [] : [["Prinderea (10.8)–(10.9)", `X<sub>R</sub> = <b>${fmt(o.X, 1)}</b> mm, Y<sub>R</sub> = <b>${fmt(o.Y, 1)}</b> mm, θ<sub>R</sub> = <b>${fmt(o.theta, 1)}°</b>`]])]; }
+      if (sim.metoda === "sablon") return [["Corelația normalizată (10.3)", `r<sub>max</sub> = <b>${fmt(r.rmax, 3)}</b> în (${fmt(r.x, 0)}; ${fmt(r.y, 0)}) – colțul stânga-sus al șablonului`], ["Centrul piesei", `(${fmt(r.cx, 1)}; ${fmt(r.cy, 1)}) px = colț + (${r.tw}/2; ${r.th}/2)`]];
       if (sim.metoda === "orb" && r.gasit) return [["Transformarea RANSAC (10.5)", `a = s·cos θ = ${fmt(r.T.a, 4)}, b = s·sin θ = ${fmt(r.T.b, 4)}`], ["Orientarea", `θ = atan2(b, a) = <b>${fmt(deg360(r.unghi), 1)}°</b>, s = ${fmt(r.scara, 3)}`]];
       if (sim.metoda === "cercuri") return [["Acumulatorul centrelor", `${r.aw} × ${r.ah} celule (dp = ${fmt(sim.par.dp, 1)}); vot maxim ${Math.max(...r.cercuri.map(c => c.voturi), 0)}`]];
       if (sim.metoda === "linii" && r.segmente[0]) { const s = r.segmente[0]; return [["Cel mai lung segment (10.1)", `θ = ${s.theta}°, ρ = ${s.rho} px → direcția segmentului ${s.theta - 90}°`]]; }
@@ -587,4 +625,70 @@ function sincronizeazaUI() {
   $("#in-metoda").value = sim.metoda; $("#in-alfa").value = String(sim.alfa);
   if (sim.thetaDemo != null) { $("#in-theta").value = sim.thetaDemo; $("#val-theta").textContent = sim.thetaDemo + "°"; }
   Cadru.stare(2, sim.mod === "masa" ? `Masa rotativă: α = ${sim.alfa}°` : "Poziția de lucru", "");
+}
+
+/* ------------------------------------------------------------------ surse externe: camera (getUserMedia) și fotografii */
+function deseneazaVideo(src, cv) {
+  const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+  cv.width = W; cv.height = H; const g = cv.getContext("2d", { willReadFrequently: true });
+  const k = Math.max(W / sw, H / sh), w = W / k, h = H / k;          // decupare centrată la 4:3
+  g.drawImage(src, (sw - w) / 2, (sh - h) / 2, w, h, 0, 0, W, H); return g;
+}
+function incarcaCadru(src) {
+  const tmp = document.createElement("canvas"); sim.ext = VIZ.dinSursa(deseneazaVideo(src, tmp)); sim.img = null; imagine(); ruleaza();
+}
+function capteaza() { const v = $("#video-cam"); if (!v || v.readyState < 2) return; sim.viu = false; incarcaCadru(v); }
+async function pornesteCamera() {
+  const msg = $("#msg-inreg");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "Browserul nu permite accesul la cameră (este nevoie de HTTPS și de un browser actual)."; return; }
+  oprescCamera();
+  try {
+    const id = $("#in-cam").value;
+    sim.flux = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 960 } } : { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    let v = $("#video-cam"); if (!v) { v = document.createElement("video"); v.id = "video-cam"; v.muted = true; v.playsInline = true; v.style.display = "none"; document.body.appendChild(v); }
+    v.srcObject = sim.flux; await v.play(); sim.viu = true;
+    const tr = sim.flux.getVideoTracks()[0], st = tr.getSettings ? tr.getSettings() : {};
+    msg.textContent = `Camera pornită: ${tr.label || "cameră"} (${st.width || "?"} × ${st.height || "?"}). Încadrați piesele și apăsați „Captură”.`;
+    $("#btn-cam").textContent = "■ Oprește camera"; $("#btn-captura").disabled = false;
+    const dev = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput"), sel = $("#in-cam"), cur = st.deviceId || id;
+    sel.innerHTML = dev.map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === cur ? " selected" : ""}>${esc(d.label || "Camera " + (i + 1))}</option>`).join("");
+  } catch (e) {
+    msg.textContent = e.name === "NotAllowedError" ? "Accesul la cameră a fost refuzat: permiteți camera din bara de adrese a browserului (pictograma cu camera) și încercați din nou." : e.name === "NotFoundError" ? "Nu s-a găsit nicio cameră. Verificați cablul; camera de acțiune trebuie pusă în modul „PC Camera / Webcam”." : e.name === "NotReadableError" ? "Camera este folosită de alt program (Zoom, Teams, aplicația camerei). Închideți-l și încercați din nou." : "Camera nu a putut fi pornită: " + e.message;
+  }
+}
+function oprescCamera() {
+  if (sim.flux) sim.flux.getTracks().forEach(t => t.stop());
+  sim.flux = null; sim.viu = false; const b = $("#btn-cam"); if (b) { b.textContent = "● Pornește camera"; $("#btn-captura").disabled = true; }
+}
+function schimbaSursa(s) {
+  sim.sursa = s; if (s !== "camera") oprescCamera();
+  const ar = (id, v) => { $(id).style.display = v ? "" : "none"; };
+  ar("#ui-camera", s === "camera"); ar("#ui-fisier", s === "fisier"); ar("#ui-ext", s !== "sintetic"); ar("#ui-scena", s === "sintetic");
+  sim.sel = null; sim.alegeSablon = false; sim.rez = {}; sim.cheie = ""; sim.img = null;
+  if (s === "sintetic") { imagine(); ruleaza(); } else if (sim.ext) { imagine(); ruleaza(); } else deseneaza();
+  Cadru.stare(2, s === "sintetic" ? (sim.mod === "masa" ? `Masa rotativă: α = ${sim.alfa}°` : "Poziția de lucru") : s === "camera" ? "Camera" : "Fotografie", "");
+}
+function leagaSurse(C) {
+  $$("input[name=sursa]").forEach(i => i.addEventListener("change", () => schimbaSursa(i.value)));
+  $("#btn-cam").addEventListener("click", () => { if (sim.flux) oprescCamera(); else pornesteCamera(); });
+  $("#in-cam").addEventListener("change", () => { if (sim.flux) pornesteCamera(); });
+  $("#btn-captura").addEventListener("click", capteaza);
+  $("#ck-continuu").addEventListener("change", e => { sim.continuu = e.target.checked; if (sim.continuu) sim.viu = false; });
+  $("#ck-invers").addEventListener("change", e => { sim.inversat = e.target.checked; if (sim.img) ruleaza(); });
+  $("#in-fisier").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const im = new Image(); im.onload = () => { incarcaCadru(im); URL.revokeObjectURL(im.src); $("#msg-inreg").textContent = `Imaginea „${f.name}” (${im.naturalWidth} × ${im.naturalHeight}) a fost adusă la 512 × 384 px, niveluri de gri.`; }; im.src = URL.createObjectURL(f);
+  });
+  $("#btn-sablon").addEventListener("click", () => { if (!sim.img) { $("#msg-inreg").textContent = "Capturați sau încărcați întâi o imagine."; return; } sim.viu = false; sim.continuu = false; $("#ck-continuu").checked = false; sim.alegeSablon = true; sim.sel = null; $("#cv-scena").style.cursor = "crosshair"; deseneaza(); });
+  const cv = $("#cv-scena"), pct = e => { const R = cv.getBoundingClientRect(); return [Math.max(0, Math.min(W - 1, (e.clientX - R.left) * W / R.width)), Math.max(0, Math.min(H - 1, (e.clientY - R.top) * H / R.height))]; };
+  let p0 = null;
+  cv.addEventListener("pointerdown", e => { if (!sim.alegeSablon) return; p0 = pct(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!p0) return; const p = pct(e); sim.sel = { x: Math.round(Math.min(p0[0], p[0])), y: Math.round(Math.min(p0[1], p[1])), w: Math.round(Math.abs(p[0] - p0[0])), h: Math.round(Math.abs(p[1] - p0[1])) }; deseneaza(); });
+  cv.addEventListener("pointerup", () => {
+    if (!p0) return; p0 = null; const s = sim.sel;
+    if (!s || s.w < 48 || s.h < 48) { $("#msg-inreg").textContent = "Șablonul trebuie să aibă cel puțin 48 × 48 px (trăsăturile ORB au nevoie de margine)."; sim.sel = null; deseneaza(); return; }
+    sim.tplExt = VIZ.decupeaza(sim.img, s.x, s.y, s.w, s.h); sim.alegeSablon = false; sim.sel = null; cv.style.cursor = "";
+    $("#msg-inreg").textContent = `Șablon ales: ${s.w} × ${s.h} px. Rotiți piesa, capturați din nou și rulați „Potrivire după model” sau „Trăsături ORB”.`;
+    if (sim.metoda !== "sablon" && sim.metoda !== "orb") { sim.metoda = "sablon"; sincronizeazaUI(); } ruleaza();
+  });
 }
