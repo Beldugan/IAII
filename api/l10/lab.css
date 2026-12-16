@@ -8,3 +8,5 @@
 .sim-comenzi input[type=range] { width: 100%; }
 pre.cod { background: var(--accent-slab); border: 1px solid var(--linie-tare); border-radius: 8px; padding: .8rem 1rem; overflow-x: auto; font-size: .82rem; line-height: 1.45; }
 .sim-grila.ecran-plin .viz-canvas, .sim-grila:fullscreen .viz-canvas { max-height: 70vh; object-fit: contain; }
+.indiciu { margin: .1rem 0 .6rem; padding: .45rem .6rem; border-left: 3px solid var(--accent); background: var(--accent-slab); border-radius: 6px; font-size: .84rem; line-height: 1.35; }
+.indiciu small { color: var(--text-sec); }
