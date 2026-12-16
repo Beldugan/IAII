@@ -1,0 +1,31 @@
+/* ST – Lucrarea 12. Bucla 4–20 mA și conversia A/D. */
+"use strict";
+const IS = [["i4", 4], ["i8", 8], ["i12", 12], ["i16", 16], ["i20", 20]], RS = 150;
+function parametri(seed) { const r = mulberry32((seed ^ 0xce5f08) >>> 0); return { seed, Rs: ind(r, 149.5, 150.5), oa: ind(r, -2, 2), ob: ind(r, -3, 3), sg: ind(r, 0.8, 1.6) }; }
+function citeste(P, I, r) { const U = I.i * P.Rs / 1000, a = Math.max(0, Math.min(16383, Math.round(U / 5 * 16384 + P.oa + gauss(r) * P.sg))), b = Math.max(0, Math.min(32767, Math.round(U / 4.096 * 32768 + P.ob + gauss(r) * P.sg * 0.8))); return { ca: a, cb: b, u: U }; }
+function calculeaza(D) {
+  const cel = { t1: {} }; let ea = 0, eb = 0, n = 0; const p1 = [], p2 = [];
+  IS.forEach(([k, i]) => { const a = num(D.t.t1[k].ca), b = num(D.t.t1[k].cb); if (!Number.isFinite(a) || !Number.isFinite(b)) return; const ia = a * 5 / 16384 / RS * 1000, ib = b * 4.096 / 32768 / RS * 1000; cel.t1[k] = { ia: fmt(ia, 3), ib: fmt(ib, 3), ea: fmt((ia - i) * 1000, 1), eb: fmt((ib - i) * 1000, 1) }; n++; ea = Math.max(ea, Math.abs(ia - i)); eb = Math.max(eb, Math.abs(ib - i)); p1.push([i, (ia - i) * 1000]); p2.push([i, (ib - i) * 1000]); });
+  return { celule: cel, rezultate: [["Pasul Arduino (14 biți)", `${fmt(5 / 16384 / RS * 1e6, 2)} µA/LSB`], ["Pasul ADS1115 (GAIN_ONE)", `${fmt(4.096 / 32768 / RS * 1e6, 2)} µA/LSB`], ["Eroarea maximă Arduino", n ? `${fmt(ea * 1000, 1)} µA` : "—"], ["Eroarea maximă ADS1115", n ? `${fmt(eb * 1000, 1)} µA` : "—"]], verdicte: n ? [{ tip: "ok", text: "Pasul de cuantizare ADS1115 este mai fin; cu rezistor de 150 Ω tensiunea de la 20 mA (3 V) încape în domeniul ±4,096 V." }] : [], titluGrafic: "Erorile conversiei curentului (µA)", grafic: { xmin: 4, xmax: 20, ymin: -40, ymax: 40, xlab: "I [mA]", ylab: "ΔI [µA]", serii: [{ tip: "pct", pts: p1, culoare: 1 }, { tip: "pct", pts: p2, culoare: 0 }] }, legenda: [["Arduino", "var(--serie-1)", "pct"], ["ADS1115", "var(--serie-0)", "pct"]], principal: { eticheta: "e ADS", valoare: n ? eb * 1000 : null } };
+}
+STLab({
+  nr: 12, cod: "st-l12", titlu: "Bucla de curent 4–20 mA și conversia analog–numerică", scurt: "Buclă 4–20 mA și A/D", subtitlu: "Laborator virtual – același curent citit de ADC-ul Arduino (14 biți) și de ADS1115 (16 biți) pe un rezistor de 150 Ω",
+  parametri, etichetaScena: "Buclă 4–20 mA cu rezistor 150 Ω",
+  intrari: [{ k: "i", et: "Curentul de buclă I [mA] (calibrator)", min: 3, max: 22, step: 0.05, val: 4, d: 2 }], alegeri: [],
+  indiciu: "Reglați calibratorul la 4, 8, 12, 16, 20 mA și înregistrați codurile ambelor convertoare.",
+  citeste, afisaje: [{ t: "Calibrator", f: (R, I) => I.i, d: 2, u: "mA" }, { t: "Cod Arduino (14 biți)", k: "ca", d: 0 }, { t: "Cod ADS1115 (16 biți)", k: "cb", d: 0 }],
+  desen(g, W, H, P, I, R) { const tx = css("--text"), c0 = css("--serie-0"), c1 = css("--serie-1"), y = H / 2; g.lineWidth = 2; g.strokeStyle = tx; g.strokeRect(30, y - 30, 110, 60); g.strokeRect(W / 2 - 40, y - 15, 80, 30); g.strokeStyle = c1; g.strokeRect(W - 250, y - 55, 100, 40); g.strokeStyle = c0; g.strokeRect(W - 250, y + 15, 100, 40); g.fillStyle = tx; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText(`${fmt(I.i, 2)} mA`, 85, y + 4); g.fillText("150 Ω", W / 2, y + 4); g.fillText(`A: ${R.ca}`, W - 200, y - 30); g.fillText(`ADS: ${R.cb}`, W - 200, y + 40); },
+  formule: (I, R) => [["U pe 150 Ω", `U = <b>${fmt(R.u, 4)} V</b>`], ["Cod → curent", `I = cod·U<sub>FS</sub>/(2<sup>n</sup>·R)`]],
+  tabele: [{ id: "t1", titlu: "Tabelul 12.1. Coduri de conversie", antetRand: "I [mA]", randuri: IS.map(([k, i]) => ({ k, et: String(i) })), coloane: [{ k: "ca", t: "Cod A (14b)", intrare: true }, { k: "cb", t: "Cod B (16b)", intrare: true }, { k: "ia", t: "I<sub>A</sub> [mA]", f: "cod·5/16384/R" }, { k: "ib", t: "I<sub>B</sub> [mA]", f: "cod·4,096/32768/R" }, { k: "ea", t: "ΔI<sub>A</sub> [µA]", f: "" }, { k: "eb", t: "ΔI<sub>B</sub> [µA]", f: "" }] }],
+  date: [], calculeaza,
+  inregistrare(I, R) { const t = IS.find(([, i]) => Math.abs(I.i - i) < 0.06); if (!t) return { eroare: "Reglați curentul la 4, 8, 12, 16 sau 20 mA (±0,05)." }; return { log: { i: I.i, ca: R.ca, cb: R.cb }, celule: [{ t: "t1", r: t[0], c: "ca", v: String(R.ca) }, { t: "t1", r: t[0], c: "cb", v: String(R.cb) }], mesaj: `I = ${t[1]} mA înregistrat.` }; },
+  intrebari() { return [{ id: "q1", u: "µA", text: "Pasul de cuantizare al ADC Arduino (în curent):", textSimplu: "pas Arduino" }, { id: "q2", u: "µA", text: "Pasul ADS1115 (în curent):", textSimplu: "pas ADS" }, { id: "q3", u: "µA", text: "Eroarea maximă ADS1115:", textSimplu: "eroare ADS" }]; },
+  cerinte(D) { const n = IS.filter(([k]) => D.t.t1[k].ca === "").length; return n ? [`Tabelul 12.1: ${5 - n}/5`] : []; },
+  exemplu(D) { IS.forEach(([k, i]) => Object.assign(D.t.t1[k], { ca: String(Math.round(i * 150 / 1000 / 5 * 16384)), cb: String(Math.round(i * 150 / 1000 / 4.096 * 32768)) })); },
+  referat: { scop: "Conversia curentului 4–20 mA în cod numeric cu două convertoare și compararea pașilor de cuantizare și a erorilor.", relatii: "U = I·R; &nbsp; cod = U/U<sub>FS</sub>·2<sup>n</sup>; &nbsp; q = U<sub>FS</sub>/(2<sup>n</sup>·R).", varianta: () => "Rezistorul, offseturile și zgomotul sunt individuale.", indicatii: "Alegeți rezistorul de măsură pentru domeniul convertorului; discutați filtrul anti-aliasing și medierea…" },
+  subsol: "R = 150 Ω: 20 mA ⇒ 3,0 V.",
+  teorie: `${NSSM()}<h2>12.1. Conversia A/D</h2>${EC("q = U<sub>FS</sub>/2<sup>n</sup>, &nbsp; cod = U/q", "12.1")}<p>Rezistorul de măsură se alege astfel încât 20 mA să nu depășească domeniul convertorului (150 Ω ⇒ 3 V). Medierea a N eșantioane reduce zgomotul de √N.</p>${CODUL("Python", `I = cod*4.096/32768/150*1000   # mA`)}<h2>12.2. Cum se lucrează</h2><ol><li>Bifați NSSM; înregistrați 4…20 mA.</li></ol>`,
+  probleme: () => `<h2>Exemplu rezolvat</h2><p>Arduino: q = 5/16384 = 0,305 mV ⇒ 2,03 µA pe 150 Ω. ADS1115 GAIN_ONE: 0,125 mV ⇒ 0,833 µA.</p>`,
+  intrebariCurs: [["De ce 150 Ω și nu 250 Ω pe ADS1115?", "250 Ω ⇒ 5 V la 20 mA > 4,096 V (saturare)."], ["Cum se reduce zgomotul?", "Prin mediere și filtrare."]],
+  test: [{ q: "I = 12 mA pe 150 Ω:", o: ["1,8 V", "3,0 V", "0,6 V", "2,4 V"], c: 0, e: "12·0,15." }, { q: "ADS1115 GAIN_ONE are LSB:", o: ["125 µV", "62,5 µV", "1 mV", "5 mV"], c: 0, e: "4,096/32768." }]
+});

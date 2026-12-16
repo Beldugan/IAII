@@ -1,0 +1,35 @@
+/* ST – Lucrarea 11. Accelerometre și IMU (MPU-6050): înclinare și deriva giroscopului. */
+"use strict";
+const AN = [["a-60", -60], ["a-30", -30], ["a0", 0], ["a30", 30], ["a60", 60]], NG = 100;
+function parametri(seed) { const r = mulberry32((seed ^ 0xbd4ef7) >>> 0); return { seed, ox: ind(r, -0.03, 0.03), oz: ind(r, -0.03, 0.03), sa: ind(r, 0.002, 0.005), bg: ind(r, -0.8, 0.8), sgy: ind(r, 0.1, 0.2) }; }
+function citeste(P, I, r) { const a = I.a * Math.PI / 180, q = x => Math.round(x * 16384) / 16384; return { ax: q(Math.sin(a) + P.ox + gauss(r) * P.sa), az: q(Math.cos(a) + P.oz + gauss(r) * P.sa) }; }
+function calculeaza(D) {
+  const cel = { t1: {}, t2: {} }; let e = 0, n = 0; const pts = [];
+  AN.forEach(([k, a]) => { const x = num(D.t.t1[k].ax), z = num(D.t.t1[k].az); if (!Number.isFinite(x) || !Number.isFinite(z)) return; const am = Math.atan2(x, z) * 180 / Math.PI; cel.t1[k] = { am: fmt(am, 2), e: fmt(am - a, 2) }; n++; e = Math.max(e, Math.abs(am - a)); pts.push([a, am - a]); });
+  const m = num(D.t.t2.g.m); if (Number.isFinite(m)) cel.t2.g = { dr: fmt(m * 60, 1) };
+  return { celule: cel, rezultate: [["Eroarea maximă de înclinare", n ? `${fmt(e, 2)} °` : "—"], ["Deriva giroscopului după 60 s", Number.isFinite(m) ? `${fmt(m * 60, 1)} °` : "—"]], verdicte: n ? [{ tip: "ok", text: "Accelerometrul dă un unghi absolut, dar zgomotos și sensibil la accelerații; giroscopul este fin, dar derivă prin integrare — de aici filtrul complementar." }] : [], titluGrafic: "Eroarea unghiului de înclinare", grafic: { xmin: -60, xmax: 60, ymin: -3, ymax: 3, xlab: "θ [°]", ylab: "Δθ [°]", serii: [{ tip: "pct", pts, culoare: 0 }] }, legenda: [["θ măsurat − θ", "var(--serie-0)", "pct"]], principal: { eticheta: "e max", valoare: n ? e : null } };
+}
+STLab({
+  nr: 11, cod: "st-l11", titlu: "Accelerometre și unități inerțiale (IMU)", scurt: "Accelerometre / IMU", subtitlu: "Laborator virtual – MPU-6050: înclinare din accelerometru, deriva giroscopului, filtru complementar",
+  parametri, etichetaScena: "Modul IMU pe masa înclinabilă",
+  intrari: [{ k: "a", et: "Unghiul de înclinare θ [°]", min: -90, max: 90, step: 1, val: 0, d: 0 }], alegeri: [],
+  indiciu: "Înclinați la −60, −30, 0, 30, 60° și înregistrați a<sub>x</sub> și a<sub>z</sub> (în g). Apoi, cu modulul imobil, înregistrați seria giroscopului.",
+  citeste, afisaje: [{ t: "Unghi (raportor)", f: (R, I) => I.a, d: 0, u: "°" }, { t: "a<sub>x</sub>", k: "ax", d: 4, u: "g" }, { t: "a<sub>z</sub>", k: "az", d: 4, u: "g" }],
+  desen(g, W, H, P, I, R) { const tx = css("--text"), c0 = css("--serie-0"), cx = W / 2, cy = H / 2, a = -I.a * Math.PI / 180; g.save(); g.translate(cx, cy); g.rotate(a); g.lineWidth = 2; g.strokeStyle = c0; g.strokeRect(-70, -12, 140, 24); g.restore(); g.fillStyle = tx; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText(`θ = ${I.a}°  ax = ${fmt(R.ax, 3)} g  az = ${fmt(R.az, 3)} g`, cx, cy + 70); },
+  formule: (I, R) => [["Înclinarea", `θ = atan2(a<sub>x</sub>, a<sub>z</sub>) = <b>${fmt(Math.atan2(R.ax, R.az) * 180 / Math.PI, 2)}°</b>`]],
+  tabele: [{ id: "t1", titlu: "Tabelul 11.1. Înclinarea cu accelerometrul", antetRand: "θ [°]", randuri: AN.map(([k, a]) => ({ k, et: String(a) })), coloane: [{ k: "ax", t: "a<sub>x</sub> [g]", intrare: true, neg: true }, { k: "az", t: "a<sub>z</sub> [g]", intrare: true, neg: true }, { k: "am", t: "θ<sub>m</sub> [°]", f: "atan2(a<sub>x</sub>, a<sub>z</sub>)" }, { k: "e", t: "θ<sub>m</sub> − θ [°]", f: "" }] },
+    { id: "t2", titlu: "Tabelul 11.2. Giroscop în repaus (100 citiri)", antetRand: "Axa", randuri: [{ k: "g", et: "z" }], coloane: [{ k: "m", t: "Medie [°/s]", intrare: true, neg: true }, { k: "s", t: "s [°/s]", intrare: true }, { k: "dr", t: "Derivă 60 s [°]", f: "medie·60" }] }],
+  date: [], calculeaza,
+  comenziExtra: `<h2>Giroscop în repaus</h2><button type="button" id="btn-serie">Înregistrează seria (Tabelul 11.2)</button>`,
+  initExtra(C, sim) { $("#btn-serie").addEventListener("click", e => { const a = []; for (let i = 0; i < NG; i++) a.push(C.P.bg + gauss(sim.rnd) * C.P.sgy); const m = a.reduce((s, x) => s + x, 0) / NG, s = Math.sqrt(a.reduce((t, x) => t + (x - m) ** 2, 0) / (NG - 1)); if (C.inregistreaza(e, { log: { serie: "gyro", n: NG }, celule: [{ t: "t2", r: "g", c: "m", v: m.toFixed(3) }, { t: "t2", r: "g", c: "s", v: s.toFixed(3) }] })) $("#msg-inreg").textContent = "Seria giroscopului a fost înregistrată."; }); },
+  inregistrare(I, R) { const t = AN.find(([, a]) => I.a === a); if (!t) return { eroare: "Reglați unghiul la −60, −30, 0, 30 sau 60°." }; return { log: { a: I.a, ax: R.ax, az: R.az }, celule: [{ t: "t1", r: t[0], c: "ax", v: R.ax.toFixed(4) }, { t: "t1", r: t[0], c: "az", v: R.az.toFixed(4) }], mesaj: `θ = ${t[1]}° înregistrat.` }; },
+  intrebari() { return [{ id: "q1", u: "°", text: "Eroarea maximă de înclinare:", textSimplu: "eroare max" }, { id: "q2", u: "°", text: "Deriva giroscopului după 60 s:", textSimplu: "deriva 60 s" }, { id: "q3", u: "g", text: "Valoarea a<sub>z</sub> la 0°:", textSimplu: "az la 0" }]; },
+  cerinte(D) { const l = [], n = AN.filter(([k]) => D.t.t1[k].ax === "").length; if (n) l.push(`Tabelul 11.1: ${5 - n}/5`); if (D.t.t2.g.m === "") l.push("Tabelul 11.2: seria giroscopului"); return l; },
+  exemplu(D) { AN.forEach(([k, a]) => Object.assign(D.t.t1[k], { ax: Math.sin(a * Math.PI / 180).toFixed(4), az: Math.cos(a * Math.PI / 180).toFixed(4) })); Object.assign(D.t.t2.g, { m: "0.42", s: "0.15" }); },
+  referat: { scop: "Determinarea înclinării cu un accelerometru și a derivei unui giroscop dintr-un IMU MPU-6050; filtrul complementar.", relatii: "θ = atan2(a<sub>x</sub>, a<sub>z</sub>); &nbsp; θ<sub>g</sub> = ∫ω dt; &nbsp; θ = α(θ + ω·Δt) + (1 − α)θ<sub>acc</sub>.", varianta: () => "Offseturile accelerometrului și polarizarea giroscopului sunt individuale.", indicatii: "Explicați de ce accelerometrul nu se folosește singur în mișcare și de ce giroscopul derivă…" },
+  subsol: "MPU-6050: ±2 g ⇒ 16384 LSB/g.",
+  teorie: `${NSSM()}<h2>11.1. Accelerometrul ca înclinometru</h2>${EC("θ = atan2(a<sub>x</sub>, a<sub>z</sub>)", "11.1")}<p>În repaus accelerometrul măsoară componenta gravitației. Giroscopul dă viteza unghiulară; integrarea acumulează polarizarea (deriva). Filtrul complementar combină cele două.</p>${CODUL("Arduino – filtru complementar", `float th = 0, alpha = 0.98;\nvoid loop(){ float acc = atan2(ax, az)*57.2958;\n th = alpha*(th + gx*dt) + (1-alpha)*acc; }`)}<h2>11.2. Cum se lucrează</h2><ol><li>Bifați NSSM; înregistrați cele 5 unghiuri și seria giroscopului.</li></ol>`,
+  probleme: () => `<h2>Exemplu rezolvat</h2><p>a<sub>x</sub> = 0,5 g, a<sub>z</sub> = 0,866 g ⇒ θ = 30°. Polarizare 0,42 °/s ⇒ deriva după 60 s = 25,2°.</p>`,
+  intrebariCurs: [["De ce derivă giroscopul?", "Integrarea polarizării și a zgomotului."], ["Rolul α?", "Cât de mult se încrede în giroscop pe termen scurt."]],
+  test: [{ q: "a<sub>x</sub> = a<sub>z</sub> = 0,707 g ⇒ θ =", o: ["45°", "30°", "60°", "0°"], c: 0, e: "atan(1)." }, { q: "Deriva apare la:", o: ["giroscop", "accelerometru", "termocuplu", "encoder"], c: 0, e: "Integrare." }]
+});
