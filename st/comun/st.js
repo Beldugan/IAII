@@ -7,6 +7,7 @@
 function gauss(r) { const u = 1 - r(), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 /** parametru individual în [a, b] */
 function ind(r, a, b) { return a + (b - a) * r(); }
+const ZG = t => { const x = Math.sin(t * 12.9898e4 + 78.233) * 43758.5453; return x - Math.floor(x) - .5; };
 const rotunjeste = (x, pas) => Math.round(x / pas) * pas;
 
 const NSSM = extra => `<div class="nssm"><h3>Norme specifice de securitate și sănătate în muncă</h3><ul>
@@ -17,16 +18,24 @@ const NSSM = extra => `<div class="nssm"><h3>Norme specifice de securitate și s
 const CODUL = (t, c) => `<h3>${t}</h3><pre class="cod">${c.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`;
 
 function STLab(S) {
-  const sim = { I: {}, R: {}, acc: 0, rnd: null };
+  const sim = { I: {}, R: {}, acc: 0, rnd: null, out: [], s3d: null };
   const pasi = S.intrari || [], alegeri = S.alegeri || [];
   const citeste = () => { sim.R = S.citeste(Cadru.P, sim.I, sim.rnd, sim); };
   const afis = () => {
     (S.afisaje || []).forEach((a, i) => {
       const v = a.f ? a.f(sim.R, sim.I, Cadru.P) : sim.R[a.k];
-      $("#af" + (i + 1) + "-t").textContent = a.t; $("#af" + (i + 1)).textContent = typeof v === "number" ? fmt(v, a.d ?? 2) : (v ?? "—"); $("#af" + (i + 1) + "-u").textContent = a.u || "";
+      $("#af" + (i + 1) + "-t").innerHTML = a.t; $("#af" + (i + 1)).textContent = typeof v === "number" ? fmt(v, a.d ?? 2) : (v ?? "—"); $("#af" + (i + 1) + "-u").innerHTML = a.u || "";
     });
   };
+  const stare3d = () => {
+    const I = sim.I, R = sim.R, P = Cadru.P, a0 = (S.afisaje || [])[0] || {}, v0 = a0.f ? a0.f(R, I, P) : R[a0.k];
+    const val = a => { const v = a.f ? a.f(R, I, P) : R[a.k]; return typeof v === "number" ? fmt(v, a.d ?? 2) : String(v ?? "—"); };
+    const dm = S.dmm3d ? S.dmm3d(I, R, P) : { txt: typeof v0 === "number" ? fmt(v0, a0.d ?? 2) : String(v0 ?? "—"), u: (a0.u || "").replace(/<[^>]*>/g, "") };
+    return { dut: S.dut3d ? S.dut3d(I, R, P) : {}, dmm: dm, scop: S.scop3d ? S.scop3d(I, R, P) : null, ard: { tx: 1 },
+      pc: { titlu: S.scurt, fisier: S.fisierPy || "citire.py", cod: S.codPC || [], out: sim.out, linieNoua: (S.afisaje || []).map(a => val(a)).join("   ") } };
+  };
   const deseneaza = () => {
+    if (sim.s3d) { try { sim.s3d.seteaza(stare3d()); } catch (e) { console.error(e); } return; }
     const cv = $("#cv-scena"); if (!cv || !S.desen) return;
     const dpr = devicePixelRatio || 1, W = cv.clientWidth || 520, H = S.inaltimeScena || 260;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
@@ -50,7 +59,7 @@ function STLab(S) {
       html: `<div class="sim-grila">
     <div class="card sim-scena">
       <button type="button" class="btn-ecran" id="btn-ecran">⛶ Ecran complet</button>
-      <canvas id="cv-scena" class="viz-canvas" width="520" height="${S.inaltimeScena || 260}" aria-label="${esc(S.etichetaScena || "Montajul de măsură")}"></canvas>
+      ${S.stand ? `<div id="st3d" class="st3d"></div>` : ""}<canvas id="cv-scena" class="viz-canvas" ${S.stand ? 'style="display:none"' : ''} width="520" height="${S.inaltimeScena || 260}" aria-label="${esc(S.etichetaScena || "Montajul de măsură")}"></canvas>
       <div class="afisaje st-aparate">${(S.afisaje || []).map((a, i) => `<div class="afisaj"><span id="af${i + 1}-t"></span><b id="af${i + 1}"></b><small id="af${i + 1}-u"></small></div>`).join("")}</div>
     </div>
     <aside class="card sim-comenzi">
@@ -78,9 +87,11 @@ function STLab(S) {
           if (!o || o.eroare) { msg.textContent = (o && o.eroare) || "Nu se poate înregistra."; return; }
           if (C.inregistreaza(e, { log: o.log || {}, celule: o.celule })) msg.textContent = o.mesaj || "Citire înregistrată.";
         });
+        if (S.stand) import(new URL("../comun/stand3d.js?v=1", location.href).href).then(m => { sim.s3d = m.creeazaStand($("#st3d"), S.stand); $("#cv-scena").style.display = "none"; citeste(); afis(); deseneaza(); })
+          .catch(e => { console.warn("Stand 3D indisponibil, se folosește desenul 2D", e); const g = $("#st3d"); if (g) g.remove(); $("#cv-scena").style.display = "block"; deseneaza(); });
         citeste(); afis(); deseneaza(); C.stare(1, S.stare1 || "Simulator", "inc");
       },
-      cadru(dt, C, activ) { if (!activ) return; sim.acc += dt; if (sim.acc > 0.4) { sim.acc = 0; citeste(); afis(); deseneaza(); } },
+      cadru(dt, C, activ) { if (!activ) return; sim.acc += dt; if (sim.acc > 0.4) { sim.acc = 0; citeste(); afis(); if (sim.s3d) { sim.out.push((S.afisaje || []).map(a => { const v = a.f ? a.f(sim.R, sim.I, Cadru.P) : sim.R[a.k]; return typeof v === "number" ? fmt(v, a.d ?? 2) : String(v ?? "—"); }).join("  ")); if (sim.out.length > 30) sim.out.shift(); } deseneaza(); } },
       redeseneaza() { deseneaza(); },
       aplicaEval() { sim.rnd = mulberry32((Cadru.P.seed ^ 0x57a3c1) >>> 0); },
       reset() { sim.rnd = mulberry32((Cadru.P.seed ^ 0x57a3c1) >>> 0); },

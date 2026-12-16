@@ -31,7 +31,7 @@ function calculeaza(D, P) {
 STLab({
   nr: 3, cod: "st-l3", titlu: "Traductoare rezistive de temperatură Pt100 și Pt1000", scurt: "Pt100 / Pt1000",
   subtitlu: "Laborator virtual – măsurare ratiometrică 4 fire cu ADS1115, autoîncălzire, liniarizare Callendar–Van Dusen",
-  parametri, etichetaScena: "Pt100 în baie termostatată",
+  parametri, stand: { dut: "baiePt", scop: true }, dut3d: I => ({ t: I.t }), dmm3d: (I, R) => ({ txt: fmt(R.ut, 2), u: "mV" }), scop3d: (I, R) => { const q = Date.now() % 997; return { tdiv: 2e-3, tdivT: "2 ms", titlu: "Ut (CH1) și Uref (CH2)", nota: "", ch: [{ c: "#ffd400", vdiv: 0.1, vdivT: "100 mV", pos: 0, f: t => R.ut / 1000 + .0003 * ZG(Math.round(t * 4e4) + q) }, { c: "#00e5ff", vdiv: 0.1, vdivT: "100 mV", pos: -2, f: t => R.uref / 1000 + .0003 * ZG(Math.round(t * 4e4) + q + 7) }] }; }, codPC: ["A, B = 3.9083e-3, -5.775e-7", "def t_cvd(R, R0=100.0):", "    return (-A + (A*A - 4*B*(1 - R/R0))**0.5) / (2*B)", "ut, uref = map(float, ser.readline().split())  # mV", "Rt = 100.0 * ut / uref      # ratiometric", "print(f\"Rt = {Rt:.3f} ohm  t = {t_cvd(Rt):.2f} C\")"], etichetaScena: "Pt100 în baie termostatată",
   intrari: [{ k: "t", et: "Temperatura băii etalon t [°C]", min: 0, max: 100, step: 0.5, val: 0, d: 1 }, { k: "i", et: "Curentul de măsură I [mA]", min: 0.5, max: 5, step: 0.5, val: 1, d: 1 }],
   alegeri: [{ k: "fire", et: "Conexiunea Pt100", val: "4", opt: [["4", "4 fire (Kelvin)"], ["2", "2 fire (cablu 25 m)"]] }],
   indiciu: "Reglați baia la 0, 25, 50, 75, 100 °C și înregistrați. Comparați 4 fire / 2 fire și curenți diferiți – observați autoîncălzirea.",

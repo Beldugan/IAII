@@ -11,7 +11,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 10, cod: "st-l10", titlu: "Senzori optici și ultrasonici", scurt: "Optic / ultrasonic", subtitlu: "Laborator virtual – senzor ultrasonic HC-SR04: timpul de zbor, viteza sunetului în funcție de temperatură, țintă dură/moale",
-  parametri, etichetaScena: "Senzor ultrasonic",
+  parametri, stand: { dut: "ultrasonic", scop: true }, dut3d: (I, R) => ({ d: I.d, suprafata: I.suprafata, ecou: R.te > 0 }), dmm3d: (I, R) => ({ txt: fmt(R.te, 0), u: "µs" }), scop3d: (I, R) => ({ tdiv: 2e-3, tdivT: "2 ms", titlu: "TRIG (CH1) și ECHO (CH2)", nota: "durata ECHO = timpul de zbor", ch: [{ c: "#ffd400", vdiv: 2, vdivT: "2 V", pos: 1.5, f: t => (t < 1.2e-4 ? 5 : 0) }, { c: "#00e5ff", vdiv: 2, vdivT: "2 V", pos: -2.5, f: t => (R.te ? (t < R.te * 1e-6 ? 5 : 0) : 5) }] }), codPC: ["T = 20.0                    # grade C", "te = int(ser.readline())    # microsecunde", "c = 331.3 + 0.606 * T       # m/s", "d = c * te * 1e-6 / 2", "print(f\"te = {te} us   d = {d:.3f} m\")"], etichetaScena: "Senzor ultrasonic",
   intrari: [{ k: "d", et: "Distanța reală d (riglă laser) [m]", min: 0.1, max: 4, step: 0.05, val: 0.2, d: 2 }, { k: "T", et: "Temperatura aerului T [°C]", min: 0, max: 40, step: 1, val: 20, d: 0 }],
   alegeri: [{ k: "suprafata", et: "Suprafața țintei", val: "dura", opt: [["dura", "Dură (placă)"], ["moale", "Moale (textil)"]] }],
   indiciu: "Reglați d la 0,2; 0,5; 1; 2; 3 m, notați echo (µs) și temperatura. Repetați la altă temperatură și observați efectul. Ținta moale nu mai întoarce ecou peste ≈ 2 m.",

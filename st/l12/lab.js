@@ -10,7 +10,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 12, cod: "st-l12", titlu: "Bucla de curent 4–20 mA și conversia analog–numerică", scurt: "Buclă 4–20 mA și A/D", subtitlu: "Laborator virtual – același curent citit de ADC-ul Arduino (14 biți) și de ADS1115 (16 biți) pe un rezistor de 150 Ω",
-  parametri, etichetaScena: "Buclă 4–20 mA cu rezistor 150 Ω",
+  parametri, stand: { dut: "sursaI", scop: true }, dut3d: I => ({ txt: fmt(I.i, 2), u: "mA" }), dmm3d: (I, R) => ({ txt: fmt(R.u, 4), u: "V" }), scop3d: (I, R) => { const q = Date.now() % 997; return { tdiv: 2e-3, tdivT: "2 ms", titlu: "Tensiunea pe rezistorul de 150 Ω", nota: "", ch: [{ c: "#ffd400", vdiv: 0.5, vdivT: "500 mV", pos: -2, f: t => R.u + .0004 * ZG(Math.round(t * 4e4) + q) }] }; }, codPC: ["ca, cb = map(int, ser.readline().split())", "ia = ca * 5.0 / 16384 / 150 * 1000", "ib = cb * 4.096 / 32768 / 150 * 1000", "print(f\"I_A = {ia:.3f} mA   I_B = {ib:.3f} mA\")"], etichetaScena: "Buclă 4–20 mA cu rezistor 150 Ω",
   intrari: [{ k: "i", et: "Curentul de buclă I [mA] (calibrator)", min: 3, max: 22, step: 0.05, val: 4, d: 2 }], alegeri: [],
   indiciu: "Reglați calibratorul la 4, 8, 12, 16, 20 mA și înregistrați codurile ambelor convertoare.",
   citeste, afisaje: [{ t: "Calibrator", f: (R, I) => I.i, d: 2, u: "mA" }, { t: "Cod Arduino (14 biți)", k: "ca", d: 0 }, { t: "Cod ADS1115 (16 biți)", k: "cb", d: 0 }],

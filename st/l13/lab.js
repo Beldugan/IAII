@@ -11,7 +11,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 13, cod: "st-l13", titlu: "Senzori digitali și rețele de senzori", scurt: "Senzori digitali / rețele", subtitlu: "Laborator virtual – DS18B20 pe 1-Wire: registru brut, rezoluție 9…12 biți, timp de conversie",
-  parametri, etichetaScena: "DS18B20 pe magistrala 1-Wire",
+  parametri, stand: { dut: "baieDs", scop: true }, dut3d: I => ({ t: I.t }), dmm3d: () => ({ txt: "4.97", u: "V" }), scop3d: () => ({ tdiv: 1e-4, tdivT: "100 µs", titlu: "1-Wire: RESET și PREZENȚĂ", nota: "480 µs impuls master · apoi prezența DS18B20", ch: [{ c: "#ffd400", vdiv: 2, vdivT: "2 V", pos: 0, f: t => (t < 4.8e-4 ? 0 : (t > 5.8e-4 && t < 7.6e-4 ? 0 : 5)) }] }), codPC: ["import serial", "ser = serial.Serial(\"COM3\", 115200)", "raw = int(ser.readline())        # registru 16 biți", "if raw & 0x8000: raw -= 1 << 16", "print(f\"raw = {raw:#06x}  t = {raw * 0.0625:.4f} C\")"], etichetaScena: "DS18B20 pe magistrala 1-Wire",
   intrari: [{ k: "t", et: "Temperatura etalon t [°C]", min: 15, max: 45, step: 0.1, val: 25, d: 1 }],
   alegeri: [{ k: "res", et: "Rezoluție", val: "12", opt: [["9", "9 biți"], ["10", "10 biți"], ["11", "11 biți"], ["12", "12 biți"]] }],
   indiciu: "Pentru fiecare rezoluție 9…12 notați t etalon, registrul brut (zecimal) și timpul de conversie.",

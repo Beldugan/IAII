@@ -10,7 +10,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 14, cod: "st-l14", titlu: "Aplicație finală: stand de monitorizare multi-senzor", scurt: "Aplicație finală", subtitlu: "Laborator virtual – presiune 4–20 mA și temperatură Pt100 cu ADS1115, conversii, erori și alarmă",
-  parametri, etichetaScena: "Stand de monitorizare",
+  parametri, stand: { dut: "baiePompa", psu: true, scop: true }, dut3d: I => ({ t: I.t, p: I.p }), dmm3d: (I, R) => ({ txt: fmt(R.us, 4), u: "V" }), scop3d: (I, R) => ({ tdiv: 2e-3, tdivT: "2 ms", titlu: "Us și Ut", nota: "", ch: [{ c: "#ffd400", vdiv: 1, vdivT: "1 V", pos: -3, f: t => R.us }, { c: "#00e5ff", vdiv: 0.1, vdivT: "100 mV", pos: 0, f: t => R.ut / 1000 }] }), codPC: ["us, ut, uref = map(float, ser.readline().split())", "p = (us / 250 * 1000 - 4) / 16 * 10", "Rt = 100 * ut / uref", "t = t_cvd(Rt)", "print(f\"p = {p:.3f} bar   t = {t:.2f} C\")", "if p > 8: print(\"ALARMA\")"], etichetaScena: "Stand de monitorizare",
   intrari: [{ k: "p", et: "Presiunea procesului p [bar]", min: 0, max: 10, step: 0.05, val: 0, d: 2 }, { k: "t", et: "Temperatura procesului t [°C]", min: 0, max: 100, step: 0.5, val: 20, d: 1 }], alegeri: [],
   indiciu: "Parcurgeți punctele de funcționare (p, t): (0; 20), (2,5; 40), (5; 60), (7,5; 80), (10; 100). Pentru fiecare înregistrați U<sub>s</sub>, U<sub>t</sub>, U<sub>ref</sub>.",
   citeste, afisaje: [{ t: "p etalon", f: (R, I) => I.p, d: 2, u: "bar" }, { t: "t etalon", f: (R, I) => I.t, d: 1, u: "°C" }, { t: "U<sub>s</sub> (250 Ω)", k: "us", d: 4, u: "V" }, { t: "U<sub>t</sub>", k: "ut", d: 2, u: "mV" }, { t: "U<sub>ref</sub>", k: "uref", d: 2, u: "mV" }],

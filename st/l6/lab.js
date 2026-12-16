@@ -12,7 +12,7 @@ function calculeaza(D, P) {
 }
 STLab({
   nr: 6, cod: "st-l6", titlu: "Encodere incrementale", scurt: "Encodere", subtitlu: "Laborator virtual – numărarea impulsurilor A/B, decodare ×1/×2/×4, rezoluție unghiulară",
-  parametri, etichetaScena: "Encoder incremental",
+  parametri, stand: { dut: "encoder", scop: true }, dut3d: I => ({ a: I.a }), dmm3d: (I, R) => ({ txt: fmt(R.c, 0), u: "imp" }), scop3d: (I, R) => ({ tdiv: 1e-3, tdivT: "1 ms", titlu: "A (CH1) / B (CH2) în cuadratură", nota: "B este defazat cu 90° față de A", ch: [{ c: "#ffd400", vdiv: 2, vdivT: "2 V", pos: 1, f: t => ((t * 500) % 1 < .5 ? 5 : 0) }, { c: "#00e5ff", vdiv: 2, vdivT: "2 V", pos: -3, f: t => (((t * 500) + .75) % 1 < .5 ? 5 : 0) }] }), codPC: ["N = 1000          # impulsuri / tură", "m = 4             # decodare x4", "c = int(ser.readline())", "theta = c * 360.0 / (N * m)", "print(f\"c = {c}  theta = {theta:.3f} grade\")"], etichetaScena: "Encoder incremental",
   intrari: [{ k: "a", et: "Unghiul de rotație θ [°]", min: 0, max: 1800, step: 1, val: 0, d: 0 }],
   alegeri: [{ k: "mod", et: "Decodare", val: "1", opt: [["1", "×1"], ["2", "×2"], ["4", "×4"]] }],
   indiciu: "Rotiți la 90, 180, 360, 720, 1800° și notați numărul de impulsuri și factorul de decodare. Numărul de impulsuri pe tură N este individual – citiți-l din cele 360° (o tură).",

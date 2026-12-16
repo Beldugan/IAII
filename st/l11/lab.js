@@ -11,7 +11,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 11, cod: "st-l11", titlu: "Accelerometre și unități inerțiale (IMU)", scurt: "Accelerometre / IMU", subtitlu: "Laborator virtual – MPU-6050: înclinare din accelerometru, deriva giroscopului, filtru complementar",
-  parametri, etichetaScena: "Modul IMU pe masa înclinabilă",
+  parametri, stand: { dut: "inclinare" }, dut3d: I => ({ a: I.a }), dmm3d: (I, R) => ({ txt: fmt(R.ax, 3), u: "g" }), codPC: ["import math", "ax, az = map(float, ser.readline().split())   # g", "theta = math.degrees(math.atan2(ax, az))", "print(f\"theta = {theta:.2f} grade\")", "# filtru complementar", "th = 0.98 * (th + gx * dt) + 0.02 * theta"], etichetaScena: "Modul IMU pe masa înclinabilă",
   intrari: [{ k: "a", et: "Unghiul de înclinare θ [°]", min: -90, max: 90, step: 1, val: 0, d: 0 }], alegeri: [],
   indiciu: "Înclinați la −60, −30, 0, 30, 60° și înregistrați a<sub>x</sub> și a<sub>z</sub> (în g). Apoi, cu modulul imobil, înregistrați seria giroscopului.",
   citeste, afisaje: [{ t: "Unghi (raportor)", f: (R, I) => I.a, d: 0, u: "°" }, { t: "a<sub>x</sub>", k: "ax", d: 4, u: "g" }, { t: "a<sub>z</sub>", k: "az", d: 4, u: "g" }],

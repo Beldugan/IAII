@@ -10,7 +10,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 8, cod: "st-l8", titlu: "Traductoare de presiune cu ieșire 4–20 mA", scurt: "Presiune 4–20 mA", subtitlu: "Laborator virtual – buclă de curent, rezistor de 250 Ω, ADS1115, zero viu și detecția defectului",
-  parametri, etichetaScena: "Buclă 4–20 mA",
+  parametri, stand: { dut: "pompa", cuTrad: true, psu: true, scop: true }, dut3d: I => ({ p: I.p }), dmm3d: (I, R) => ({ txt: fmt(R.u, 4), u: "V" }), scop3d: (I, R) => { const q = Date.now() % 997; return { tdiv: 2e-3, tdivT: "2 ms", titlu: "Tensiunea pe 250 Ω", nota: "", ch: [{ c: "#ffd400", vdiv: 1, vdivT: "1 V", pos: -2, f: t => R.u + .0005 * ZG(Math.round(t * 4e4) + q) }] }; }, codPC: ["u = float(ser.readline())          # V pe 250 ohm", "i = u / 250 * 1000                # mA", "p = (i - 4) / 16 * 10             # bar", "if i < 3.6: print(\"DEFECT BUCLA\")", "print(f\"I = {i:.3f} mA   p = {p:.3f} bar\")"], etichetaScena: "Buclă 4–20 mA",
   intrari: [{ k: "p", et: "Presiunea p [bar]", min: 0, max: 10, step: 0.05, val: 0, d: 2 }],
   alegeri: [{ k: "stare", et: "Starea buclei", val: "ok", opt: [["ok", "Normală"], ["rupt", "Fir întrerupt"]] }],
   indiciu: "Înregistrați la 0, 2,5, 5, 7,5, 10 bar. Treceți apoi pe „Fir întrerupt” și observați curentul 0 mA (sub 3,6 mA = defect).",

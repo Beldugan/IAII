@@ -13,7 +13,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 5, cod: "st-l5", titlu: "Traductoare de deplasare liniară", scurt: "Deplasare liniară", subtitlu: "Laborator virtual – traductor potențiometric 10 kΩ / 100 mm cu ADS1115: sarcina divizorului și alimentarea",
-  parametri, etichetaScena: "Traductor potențiometric",
+  parametri, stand: { dut: "pot" }, dut3d: I => ({ x: I.x }), dmm3d: (I, R) => ({ txt: fmt(R.u, 4), u: "V" }), codPC: ["from adafruit_ads1x15 import ADS1115", "E = 5.0                       # V, alimentarea potențiometrului", "u = float(ser.readline())     # V", "x = u / E * 100.0            # mm", "print(f\"U = {u:.4f} V   x = {x:.2f} mm\")"], etichetaScena: "Traductor potențiometric",
   intrari: [{ k: "x", et: "Poziția cursorului x [mm]", min: 0, max: 100, step: 0.5, val: 0, d: 1 }],
   alegeri: [{ k: "sarcina", et: "Sarcina divizorului", val: "inf", opt: [["inf", "ADS1115 (≈ 6 MΩ)"], ["22", "Sarcină 22 kΩ"]] }],
   indiciu: "Aduceți cursorul la 0, 20, …, 100 mm și înregistrați tensiunea. Repetați cu sarcina de 22 kΩ pentru a vedea neliniaritatea.",

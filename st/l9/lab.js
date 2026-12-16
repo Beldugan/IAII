@@ -11,7 +11,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 9, cod: "st-l9", titlu: "Senzori de proximitate inductivi și capacitivi", scurt: "Inductiv / capacitiv", subtitlu: "Laborator virtual – distanța de comutare, factori de corecție, histerezis și ieșiri PNP/NPN",
-  parametri, etichetaScena: "Senzor de proximitate M18",
+  parametri, stand: { dut: "proximitate", interfata: true, psu: true, scop: true }, dut3d: (I, R) => ({ d: I.d, mat: I.mat, tip: I.tip, on: R.on }), dmm3d: (I, R) => ({ txt: fmt(R.u, 1), u: "V" }), scop3d: (I, R) => ({ tdiv: 1e-3, tdivT: "1 ms", titlu: "Ieșirea senzorului (24 V / 0 V)", nota: "", ch: [{ c: "#ffd400", vdiv: 10, vdivT: "10 V", pos: -1, f: t => R.u }] }), codPC: ["import serial", "ser = serial.Serial(\"COM3\", 115200)", "stare = int(ser.readline())      # 1 = comutat", "print(\"ON\" if stare else \"OFF\")"], etichetaScena: "Senzor de proximitate M18",
   intrari: [{ k: "d", et: "Distanța d față de senzor [mm]", min: 0, max: 14, step: 0.1, val: 14, d: 1 }],
   alegeri: [{ k: "tip", et: "Tip senzor", val: "ind", opt: [["ind", "Inductiv"], ["cap", "Capacitiv"]] }, { k: "mat", et: "Materialul țintei", val: "ot", opt: MAT.map(m => [m[0], m[1]]) }, { k: "dir", et: "Sens de mișcare", val: "ap", opt: [["ap", "Apropiere"], ["dep", "Îndepărtare"]] }],
   indiciu: "Cu sens Apropiere, micșorați d până la comutare (ON) și înregistrați d<sub>on</sub>; apoi Îndepărtare, mărind d până la dezactivare (OFF) și înregistrați d<sub>off</sub>. Faceți pentru fiecare material (inductiv).",

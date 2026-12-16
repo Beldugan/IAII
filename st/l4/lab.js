@@ -28,7 +28,7 @@ function calculeaza(D, P) {
 STLab({
   nr: 4, cod: "st-l4", titlu: "Termistoare NTC și termocuple", scurt: "NTC și termocuple",
   subtitlu: "Laborator virtual – caracterizarea unui NTC (model β) și a unui termocuplu K cu MAX6675 față de un Pt100 etalon",
-  parametri, etichetaScena: "NTC și termocuplu K în baie termostatată",
+  parametri, stand: { dut: "baieNtc" }, dut3d: I => ({ t: I.t }), dmm3d: (I, R) => ({ txt: fmt(R.rn, 0), u: "Ω" }), codPC: ["import math", "def t_ntc(R, R25=10000, beta=3950):", "    return 1/(1/298.15 + math.log(R/R25)/beta) - 273.15", "r_ntc = float(input(\"R NTC [ohm]: \"))", "print(f\"t NTC = {t_ntc(r_ntc):.2f} C\")", "print(\"t TC (MAX6675) =\", ser.readline().decode())"], etichetaScena: "NTC și termocuplu K în baie termostatată",
   intrari: [{ k: "t", et: "Temperatura etalon t [°C]", min: 0, max: 100, step: 0.5, val: 0, d: 1 }],
   alegeri: [],
   indiciu: "Aduceți baia la 0, 25, 50, 75, 100 °C și înregistrați. β se calculează din punctele de 0 și 100 °C.",

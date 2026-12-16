@@ -34,7 +34,7 @@ const P0 = () => Cadru.P;
 STLab({
   nr: 2, cod: "st-l2", titlu: "Caracteristicile statice ale traductoarelor și incertitudinea de măsurare", scurt: "Caracteristici statice și incertitudine",
   subtitlu: "Laborator virtual – etalonarea unui traductor de presiune 0…10 bar: sensibilitate, neliniaritate, histerezis, incertitudine",
-  parametri, etichetaScena: "Etalonarea traductorului de presiune",
+  parametri, stand: { dut: "pompa", cuTrad: true }, dut3d: I => ({ p: I.p }), dmm3d: (I, R) => ({ txt: fmt(R.y, 2), u: "mV" }), codPC: ["import numpy as np", "p = np.array([0, 2, 4, 6, 8, 10.0])", "yc = np.array([...])   # mV, creștere", "S, y0 = np.polyfit(p, yc, 1)", "fso = yc.max() - yc.min()", "dev = yc - (S * p + y0)", "print(f\"S = {S:.3f} mV/bar\")", "print(f\"eps_l = {abs(dev).max() / fso * 100:.2f} % FS\")"], etichetaScena: "Etalonarea traductorului de presiune",
   intrari: [{ k: "p", et: "Presiunea de referință p [bar]", min: 0, max: 10, step: 0.05, val: 0, d: 2 }],
   alegeri: [{ k: "dir", et: "Sensul de variație al presiunii", val: "up", opt: [["up", "Creștere (↑)"], ["down", "Descreștere (↓)"]] }],
   indiciu: "Aduceți presiunea la o treaptă (0, 2, …, 10 bar) <b>din sensul ales</b> și înregistrați. Histerezisul apare la parcurgerea în sens invers.",

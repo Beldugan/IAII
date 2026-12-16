@@ -13,7 +13,7 @@ function calculeaza(D) {
 }
 STLab({
   nr: 7, cod: "st-l7", titlu: "Traductoare tensometrice", scurt: "Tensometrice", subtitlu: "Laborator virtual – tensometru 350 Ω în sfert de punte, amplificator G = 500, bară încastrată încărcată cu mase",
-  parametri, etichetaScena: "Punte tensometrică",
+  parametri, stand: { dut: "bara", scop: true }, dut3d: I => ({ m: I.m }), dmm3d: (I, R) => ({ txt: fmt(R.ua, 1), u: "mV" }), scop3d: (I, R) => { const q = Date.now() % 997; return { tdiv: 2e-3, tdivT: "2 ms", titlu: "Ieșirea amplificatorului (G = 500)", nota: "", ch: [{ c: "#ffd400", vdiv: 0.2, vdivT: "200 mV", pos: 0, f: t => R.ua / 1000 + .0015 * ZG(Math.round(t * 4e4) + q) }] }; }, codPC: ["E, k, G = 5.0, 2.05, 500", "ua = float(ser.readline())        # mV", "ub = (ua - ua0) / G / 1000       # V", "eps = 4 * ub / (E * k)", "print(f\"eps = {eps * 1e6:.1f} ue\")"], etichetaScena: "Punte tensometrică",
   intrari: [{ k: "m", et: "Masa aplicată m [kg]", min: 0, max: 5, step: 1, val: 0, d: 0 }], alegeri: [],
   indiciu: "Înregistrați la 0, 1, …, 5 kg. Prima citire (0 kg) este decalajul (offsetul); scădeți-l la calcul.",
   citeste, afisaje: [{ t: "Masa", f: (R, I) => I.m, d: 0, u: "kg" }, { t: "Ieșire amplificator", k: "ua", d: 1, u: "mV" }],
