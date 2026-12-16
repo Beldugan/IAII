@@ -17,7 +17,7 @@ var VIZ = (function () {
   var PLACA = { L: 141, l: 61, gauri: [[-46, 0, 7], [44, 13, 5.5]], tesitura: 14 };
   /** marcajul DataMatrix (10 × 10 module) gravat pe plăcuță – dă trăsăturile ORB și face orientarea unică */
   var DMC = (function () { var r = mulb(6346), m = []; for (var i = 0; i < 10; i++) { m.push([]); for (var j = 0; j < 10; j++) m[i].push(j === 0 || i === 9 ? 1 : (i === 0 ? (j % 2 === 0 ? 1 : 0) : (j === 9 ? (i % 2 === 1 ? 1 : 0) : (r() < 0.5 ? 1 : 0)))); } return m; })();
-  var DMC_X0 = -6, DMC_Y0 = -16, DMC_M = 3.2;
+  var DMC_X0 = -6, DMC_Y0 = -16, DMC_M = 3.2, CU_DMC = true;
 
   /** valoarea (nivelul de gri) a plăcuței în punctul local (u, v), sau −1 în afara ei */
   function placaLocal(u, v) {
@@ -26,7 +26,7 @@ var VIZ = (function () {
     if (u - (-v) > L2 + l2 - PLACA.tesitura) return -1;            // colțul teșit (dreapta-sus): orientarea plăcuței pe 360°
     for (var k = 0; k < PLACA.gauri.length; k++) { var g = PLACA.gauri[k]; if ((u - g[0]) * (u - g[0]) + (v - g[1]) * (v - g[1]) < g[2] * g[2]) return -1; }
     var mi = Math.floor((v - DMC_Y0) / DMC_M), mj = Math.floor((u - DMC_X0) / DMC_M);
-    if (mi >= 0 && mi < 10 && mj >= 0 && mj < 10 && DMC[mi][mj]) return 104;
+    if (CU_DMC && mi >= 0 && mi < 10 && mj >= 0 && mj < 10 && DMC[mi][mj]) return 104;
     return 188 + 10 * (u / L2);
   }
   function saibaLocal(u, v, p) { var d = Math.sqrt(u * u + v * v); if (d > p.R || d < p.r) return -1; return 176 + 22 * (1 - (d - p.r) / (p.R - p.r)); }
@@ -54,14 +54,15 @@ var VIZ = (function () {
     var u = x - o.x, v = y - o.y;
     if (o.tip === "placa") { var c = Math.cos(-o.theta * RAD), s = Math.sin(-o.theta * RAD); return placaLocal(u * c - v * s, u * s + v * c); }
     if (o.tip === "piulita") { var c2 = Math.cos(-o.theta * RAD), s2 = Math.sin(-o.theta * RAD); return piulitaLocal(u * c2 - v * s2, u * s2 + v * c2); }
+    if (o.tip === "pata") { var dp = Math.sqrt(u * u + v * v); return dp <= o.r ? 176 : -1; }
     return saibaLocal(u, v, o.tip === "saiba-mare" ? SAIBA_MARE : SAIBA_MICA);
   }
-  function razaPiesa(o) { return o.tip === "placa" ? 78 : o.tip === "piulita" ? 33 : (o.tip === "saiba-mare" ? 41 : 29); }
+  function razaPiesa(o) { return o.tip === "placa" ? 78 : o.tip === "piulita" ? 33 : o.tip === "pata" ? o.r + 1 : (o.tip === "saiba-mare" ? 41 : 29); }
   /** randarea scenei: supraeșantionare 3 × 3 pe contururi, iluminare neuniformă, zgomot gaussian al senzorului */
   function randeaza(S, cuZgomot) {
     var img = new Float32Array(W * H), x, y, i;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) img[y * W + x] = fundal(S, x + 0.5, y + 0.5);
-    var obiecte = S.piese.concat([{ tip: "placa", x: S.placa.x, y: S.placa.y, theta: S.placa.theta }]);
+    var obiecte = S.placa ? S.piese.concat([{ tip: "placa", x: S.placa.x, y: S.placa.y, theta: S.placa.theta }]) : S.piese;
     obiecte.forEach(function (o) {
       var R = razaPiesa(o) + 2, x0 = Math.max(0, Math.floor(o.x - R)), x1 = Math.min(W - 1, Math.ceil(o.x + R)), y0 = Math.max(0, Math.floor(o.y - R)), y1 = Math.min(H - 1, Math.ceil(o.y + R));
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
@@ -74,7 +75,8 @@ var VIZ = (function () {
         if (atins) img[y * W + x] = s / n;
       }
     });
-    if (cuZgomot !== false) { var r = mulb(S.P.seedZgomot + (S.placa.theta * 1000 | 0)); for (i = 0; i < W * H; i++) img[i] = Math.max(0, Math.min(255, Math.round(img[i] + S.P.sigma * gauss(r)))); }
+    (S.pixeli || []).forEach(function (q) { img[q[1] * W + q[0]] = q[2]; });
+    if (cuZgomot !== false) { var r = mulb(S.P.seedZgomot + (S.placa ? S.placa.theta * 1000 | 0 : 0)); for (i = 0; i < W * H; i++) img[i] = Math.max(0, Math.min(255, Math.round(img[i] + S.P.sigma * gauss(r)))); }
     return img;
   }
   /** șablonul de referință: plăcuța la 0°, fără zgomot, pe fundal uniform (imaginea „de aur” salvată la învățare) */
@@ -297,12 +299,13 @@ var VIZ = (function () {
     var sB = 0, wB = 0, best = 0, T = 0; for (i = 0; i < 256; i++) { wB += h[i]; if (!wB) continue; var wF = n - wB; if (!wF) break; sB += i * h[i]; var mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; T = i; } }
     return T;
   }
-  function componente(bin) {
+  function componente(bin, conex) {
+    var c4 = conex === 4;
     var et = new Int32Array(W * H), comp = [], n = 0;
     for (var i = 0; i < W * H; i++) {
       if (!bin[i] || et[i]) continue; n++; var st = [i], px = []; et[i] = n; var x0 = W, x1 = 0, y0 = H, y1 = 0;
       while (st.length) { var p = st.pop(), x = p % W, y = (p / W) | 0; px.push(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; var q = yy * W + xx; if (bin[q] && !et[q]) { et[q] = n; st.push(q); } } }
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { if (c4 && dx && dy) continue; var xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; var q = yy * W + xx; if (bin[q] && !et[q]) { et[q] = n; st.push(q); } } }
       comp.push({ id: n, px: px, arie: px.length, x0: x0, x1: x1, y0: y0, y1: y1 });
     }
     return { et: et, comp: comp };
@@ -343,6 +346,28 @@ var VIZ = (function () {
     var hull = infasuratoare(contur), r = dreptunghiMinim(hull);
     return { prag: T, bin: bin, comp: C.comp, placa: P, hull: hull, rect: r, colturi: colturiDreptunghi(r), ms: now() - t0, nrObiecte: cand.length };
   }
+  /** conturul exterior (urmărire Moore, 8-conex) al unei componente – ca findContours(RETR_EXTERNAL, CHAIN_APPROX_NONE) */
+  function contur(et, id, start) {
+    var dx = [1, 1, 0, -1, -1, -1, 0, 1], dy = [0, 1, 1, 1, 0, -1, -1, -1], in_ = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && et[y * W + x] === id; };
+    var x0 = start % W, y0 = (start / W) | 0, pts = [[x0, y0]], x = x0, y = y0, d = 7, pas = 0;
+    do {
+      var gasit = false;
+      for (var k = 0; k < 8; k++) { var dd = (d + 6 + k) % 8, nx = x + dx[dd], ny = y + dy[dd]; if (in_(nx, ny)) { x = nx; y = ny; d = dd; gasit = true; break; } }
+      if (!gasit) break; if (x === x0 && y === y0) break; pts.push([x, y]);
+    } while (++pas < 20000);
+    return pts;
+  }
+  /** proprietățile unei componente: aria (pixeli), perimetrul și aria conturului, circularitatea, centrul, orientarea, alungirea */
+  function proprietati(et, c) {
+    var m00 = c.arie, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    c.px.forEach(function (p) { var x = p % W, y = (p / W) | 0; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; });
+    var cx = sx / m00, cy = sy / m00, mu20 = sxx / m00 - cx * cx, mu02 = syy / m00 - cy * cy, mu11 = sxy / m00 - cx * cy;
+    var start = c.px.reduce(function (a, b) { return b < a ? b : a; }), pts = contur(et, c.id, start), P = 0, Ac = 0;
+    for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; P += Math.hypot(b[0] - a[0], b[1] - a[1]); Ac += a[0] * b[1] - b[0] * a[1]; }
+    Ac = Math.abs(Ac) / 2; var dl = Math.sqrt(Math.pow(mu20 - mu02, 2) + 4 * mu11 * mu11), l1 = (mu20 + mu02 + dl) / 2, l2 = (mu20 + mu02 - dl) / 2;
+    var hull = infasuratoare(pts);
+    return { id: c.id, A: m00, P: P, Ac: Ac, C: P > 0 ? 4 * Math.PI * Ac / (P * P) : 0, cx: cx, cy: cy, theta: 0.5 * Math.atan2(2 * mu11, mu20 - mu02) / RAD, E: l2 > 1e-9 ? Math.sqrt(l1 / l2) : 99, contur: pts, rect: pts.length > 2 ? dreptunghiMinim(hull) : null, bbox: [c.x0, c.y0, c.x1, c.y1] };
+  }
   /** unghiul laturii lungi [0°, 180°) din rezultatul minAreaRect (oricare convenție OpenCV) */
   function unghiLaturaLunga(w, h, u) { var t = w >= h ? u : u + 90; t = ((t % 180) + 180) % 180; return t; }
 
@@ -356,7 +381,7 @@ var VIZ = (function () {
     W: W, H: H, RAD: RAD, mulb: mulb, PLACA: PLACA, SAIBA_MARE: SAIBA_MARE, SAIBA_MICA: SAIBA_MICA, PIULITA: PIULITA,
     scena: scena, randeaza: randeaza, sablon: sablon, median5: median5, gauss5: gauss5, canny: canny,
     houghCercuri: houghCercuri, houghLinii: houghLinii, potrivireSablon: potrivireSablon, orb: orb, localizareORB: localizareORB,
-    otsu: otsu, localizarePlaca: localizarePlaca, unghiLaturaLunga: unghiLaturaLunga, decupeaza: decupeaza, dinSursa: dinSursa, colturiDreptunghi: colturiDreptunghi, aplica: aplica
+    otsu: otsu, localizarePlaca: localizarePlaca, unghiLaturaLunga: unghiLaturaLunga, decupeaza: decupeaza, componente: componente, contur: contur, proprietati: proprietati, razaPiesa: razaPiesa, setDMC: function (v) { CU_DMC = !!v; }, dinSursa: dinSursa, colturiDreptunghi: colturiDreptunghi, aplica: aplica
   };
 })();
 if (typeof module !== "undefined") module.exports = VIZ;
