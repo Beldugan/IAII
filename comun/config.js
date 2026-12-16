@@ -16,7 +16,7 @@ const PORTAL = {
     API: {
       nume: "Analiza și prelucrarea imaginilor", an: "anul III", sem: 1, cod: "MI3102", tip: "Laborator", dosar: "api",
       indrumar: "Analiza și prelucrarea imaginilor – îndrumar de laborator (A.-M. Beldugan, 2026)",
-      endpoint: "",                       // adresa scriptului Apps Script (registrul de prezență); gol: mod demonstrativ
+      endpoint: "https://script.google.com/macros/s/AKfycbz8w1DgIIdPnAQ4q07T8gNHnBaZoAn0-oTBQATKdjVlIO9M3CDyOvj1YOu7tposFZDW/exec", // adresa scriptului Apps Script (registrul de prezență); gol: mod demonstrativ
       lucrari: [
         "Sistemul de viziune: cameră, senzor CMOS, obiectiv, iluminare; achiziția imaginilor și influența expunerii; reprezentarea imaginii digitale",
         "Spații de culoare (RGB, HSV, Lab, niveluri de gri) și conversii; segmentarea după culoare – sortarea pieselor și verificarea culorii ambalajelor",
