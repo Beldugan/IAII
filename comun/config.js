@@ -1,0 +1,62 @@
+/* Configurarea portalului IAII: disciplinele, lucrările și adresele registrelor de prezență (câte o foaie Google pe disciplină) */
+"use strict";
+
+const PORTAL = {
+  program: "Informatică aplicată în ingineria industrială",
+  marca: "IAII",
+  facultate: "FIMIM",
+  univ: "Universitatea „Ovidius” din Constanța",
+  cadru: "Asist. univ. drd. ing. Adrian-Mircea Beldugan",
+  an: "2026-2027",
+  ani: ["III"],                           // anii de studiu afișați pe pagina principală
+  domeniuEmail: "",                       // ex. "365.univ-ovidius.ro" – gol: orice cont Google
+  referat: { minConcluzii: 250, minDurataMin: 8 },
+
+  discipline: {
+    API: {
+      nume: "Analiza și prelucrarea imaginilor", an: "anul III", sem: 1, cod: "MI3102", tip: "Laborator", dosar: "api",
+      indrumar: "Analiza și prelucrarea imaginilor – lucrări de laborator (G. Prodan, A.-M. Beldugan, 2026)",
+      endpoint: "",                       // adresa scriptului Apps Script (registrul de prezență); gol: mod demonstrativ
+      lucrari: [
+        "Mediul de lucru Python – OpenCV – JupyterLab. Primii pași în lucrul cu imagini digitale",
+        "Sistemul de viziune: cameră, senzor CMOS, obiectiv, iluminare; achiziția imaginilor și influența expunerii",
+        "Spații de culoare (RGB, HSV, Lab, niveluri de gri) și conversii; segmentarea după culoare",
+        "Segmentarea imaginilor: prag global, metoda Otsu, prag adaptiv; segmentarea pe regiuni și watershed",
+        "Detecția muchiilor: operatorii Sobel, Prewitt, Laplacian și Canny; aproximarea poligonală a contururilor",
+        "Transformata Fourier 2D: spectrul imaginii, filtre trece-jos și trece-sus, eliminarea zgomotului periodic",
+        "Morfologie matematică: eroziune, dilatare, deschidere, închidere, top-hat, hit-or-miss, schelet – detectarea defectelor",
+        "Analiza obiectelor (blob analysis): etichetare, proprietăți geometrice, numărarea și sortarea pieselor",
+        "Calibrarea camerei, corecția distorsiunii și măsurarea dimensională din imagini",
+        "Localizarea pieselor: transformata Hough (linii, cercuri), potrivirea după model și după trăsături (ORB) – determinarea poziției și orientării pentru un robot",
+        "Citirea automată a codurilor de bare, a codurilor QR/DataMatrix și a textului (OCR); codul de container ISO 6346",
+        "Învățarea profundă pentru inspecție: clasificarea pieselor OK/NOK și detecția defectelor (transfer learning)",
+        "Evaluarea portofoliului de lucrări de laborator și prezentarea aplicației de inspecție realizate în echipă"
+      ]
+    },
+    ST: {
+      nume: "Senzori și traductoare", an: "anul III", sem: 1, cod: "MI3103", tip: "Laborator", dosar: "st",
+      indrumar: "Senzori și traductoare – îndrumar de laborator (A.-M. Beldugan, 2026)",
+      endpoint: "",
+      lucrari: [
+        "Norme de securitate a muncii. Lanțul de măsură și platforma de achiziție",
+        "Caracteristicile statice ale traductoarelor și incertitudinea de măsurare",
+        "Traductoare rezistive de temperatură (Pt100/Pt1000) – condiționare în punte, liniarizare",
+        "Termistoare NTC și termocupluri – condiționare, compensarea joncțiunii reci",
+        "Traductoare de deplasare liniară: potențiometric, capacitiv și LVDT",
+        "Encodere incrementale și absolute – decodarea semnalelor A/B, măsurarea turației",
+        "Traductoare tensometrice – măsurarea forței și a deformației (punte Wheatstone, celulă de sarcină)",
+        "Traductoare de presiune piezorezistive – ieșire analogică și 4–20 mA",
+        "Senzori inductivi și capacitivi de proximitate (industriali, PNP/NPN)",
+        "Senzori optici și ultrasonici de distanță și prezență",
+        "Accelerometre și IMU – măsurarea vibrațiilor",
+        "Interfațarea industrială: bucla de curent 4–20 mA, conversia analog-numerică",
+        "Senzori digitali și rețele de senzori: I²C, SPI, Modbus RTU, IO-Link",
+        "Aplicație finală de achiziție de date. Evaluarea portofoliului de lucrări de laborator"
+      ]
+    }
+  },
+  /** descrierea din lista lucrărilor, pentru lucrările realizate */
+  descrieri: { "api-l10": "laborator virtual · transformata Hough, corelația normalizată, ORB, dreptunghiul minim · coordonatele de prindere pentru robot · referat" },
+  /** lucrările deja realizate în portal: cod → cale */
+  realizate: { "api-l10": "api/l10/" }
+};
